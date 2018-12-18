@@ -8,8 +8,10 @@
     tools:context="com.sankuai.waimai_e_keepalive.MainActivity">
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:id="@+id/tv_test"
+        android:layout_width="200dp"
+        android:layout_height="100dp"
+        android:background="#4567ff"
         android:text="Hello World!"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintLeft_toLeftOf="parent"

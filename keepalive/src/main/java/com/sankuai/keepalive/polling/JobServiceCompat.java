@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.support.annotation.Nullable;
@@ -129,9 +130,12 @@ public class JobServiceCompat extends Service {
             KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
             if (keepAliveConfig != null) {
                 Notification notification = keepAliveConfig.getForegroundNotification(getApplicationContext());
-
                 if (notification != null) {
-                    startForeground(1000, notification);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        WMEServiceForegroundHelper.startForeground(TAG, this);
+                    } else {
+                        startForeground(1000, notification);
+                    }
                     WMELog.i(TAG, "ServiceForegroundHelper.startForeground");
                 } else {
                     WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 1000);

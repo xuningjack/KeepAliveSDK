@@ -1,5 +1,8 @@
 package com.sankuai.keepalive.controller;
 
+import android.app.Notification;
+import android.content.Context;
+
 /**
  * 类描述：
  * 作者：Created by qiuyue03 on 2018/12/13.
@@ -13,6 +16,7 @@ public class PollingConfigController {
     private int mLoopTime = DEFAULT_POLLING_TIME;
 
     private boolean mOnePixelStrategy = false;
+    private Notification mNotification;
 
     private PollingConfigController() {
 
@@ -51,5 +55,13 @@ public class PollingConfigController {
 
     public boolean isForeground() {
         return true;
+    }
+
+    public void setForegroundNotification(Notification notification) {
+        mNotification = notification;
+    }
+
+    public Notification getForegroundNotification(Context context) {
+        return mNotification;
     }
 }

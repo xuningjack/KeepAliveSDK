@@ -6,7 +6,7 @@ android {
 
     defaultConfig {
         applicationId "com.sankuai.waimai_e_keepalive"
-        minSdkVersion 22
+        minSdkVersion 16
         targetSdkVersion 26
         versionCode 1
         versionName "1.0"
@@ -25,4 +25,5 @@ dependencies {
     compile 'com.android.support.constraint:constraint-layout:1.1.3'
 
     compile project(':keepalive')
+//    compile 'com.sankuai.keepalive:waimai_e_android_keepalive:0.1.1'
 }

@@ -22,7 +22,7 @@ public class KeepAliveSdkUtil {
         KeepAliveManager.getInstance().init(CommonConfig.getContext(), new KeepAliveManager.IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {
-                return null;
+                return PollingConfigController.getInstance().getForegroundNotification(context);
             }
 
             @Override
