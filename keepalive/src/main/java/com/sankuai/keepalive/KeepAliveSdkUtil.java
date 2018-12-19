@@ -32,8 +32,10 @@ public class KeepAliveSdkUtil {
 
             @Override
             public void startPollingOnAppStart(String processName) {
-                long intervalMillis = PollingConfigController.getInstance().getLoopTimeSecond() * 1000;
-                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
+                if (PollingConfigController.getInstance().getInitPollingImmediately()) {
+                    long intervalMillis = PollingConfigController.getInstance().getLoopTimeSecond() * 1000;
+                    JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
+                }
             }
 
             @Override

@@ -18,6 +18,8 @@ public class PollingConfigController {
     private boolean mOnePixelStrategy = false;
     private Notification mNotification;
 
+    private boolean mImmediately = false;
+
     private PollingConfigController() {
 
     }
@@ -63,5 +65,13 @@ public class PollingConfigController {
 
     public Notification getForegroundNotification(Context context) {
         return mNotification;
+    }
+
+    public void setInitPollingImmediately(boolean immediately) {
+        mImmediately = immediately;
+    }
+
+    public boolean getInitPollingImmediately() {
+        return mImmediately;
     }
 }
