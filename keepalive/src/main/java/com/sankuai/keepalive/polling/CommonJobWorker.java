@@ -1,9 +1,11 @@
 package com.sankuai.keepalive.polling;
 
-import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.support.v4.content.LocalBroadcastManager;
 
+import com.sankuai.keepalive.base.CommonConfig;
 import com.sankuai.keepalive.base.WMELog;
 
 
@@ -12,20 +14,20 @@ import com.sankuai.keepalive.base.WMELog;
  */
 
 public class CommonJobWorker extends AbsJobWorker {
-    private PendingIntent mPendingIntent;
+    private Intent mPollingIntent;
 
-    public CommonJobWorker(int jobId, PendingIntent pendingIntent) {
+    public CommonJobWorker(int jobId, Intent pollingIntent) {
         super(jobId);
-        this.mPendingIntent = pendingIntent;
+        this.mPollingIntent = pollingIntent;
     }
 
     @Override
     public void doJob(Context context, Bundle data) {
-        WMELog.i("CommonJobWorker doJob,send intent:" + mPendingIntent);
-        if (mPendingIntent != null) {
+        WMELog.i("CommonJobWorker doJob,send intent:" + mPollingIntent);
+        if (mPollingIntent != null) {
             try {
-                mPendingIntent.send();
-            } catch (PendingIntent.CanceledException e) {
+                LocalBroadcastManager.getInstance(CommonConfig.getContext()).sendBroadcast(mPollingIntent);
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }

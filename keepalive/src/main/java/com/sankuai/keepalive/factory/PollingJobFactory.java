@@ -1,13 +1,10 @@
 package com.sankuai.keepalive.factory;
 
-import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
-import com.sankuai.keepalive.base.CommonConfig;
-import com.sankuai.keepalive.monitor.IPolling;
 import com.sankuai.keepalive.polling.JobPendingIntentFactory;
+import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
 
 
 /**
@@ -16,12 +13,9 @@ import com.sankuai.keepalive.polling.JobPendingIntentFactory;
 
 public class PollingJobFactory implements JobPendingIntentFactory {
     @Override
-    public PendingIntent createPendingIntent(int jobId, Bundle extraData) {
-        Context context = CommonConfig.getApplication();
+    public Intent createPendingIntent(int jobId, Bundle extraData) {
         Intent intent = new Intent();
-        intent.setAction(IPolling.ACTION_POLLING_JOB);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 100, intent, PendingIntent.FLAG_UPDATE_CURRENT);
-
-        return pendingIntent;
+        intent.setAction(WMBKeepAliveManager.ACTION_POLLING_JOB);
+        return intent;
     }
 }

@@ -19,6 +19,16 @@
             </intent-filter>
         </service>
 
-        <receiver android:name=".receiver.PowerConnectedReceiver" />
+        <activity
+            android:name=".strategy.KeepAliveActivity"
+            android:configChanges="orientation|keyboard|screenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service android:name=".guard.PollingWakeUpJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
     </application>
 </manifest>

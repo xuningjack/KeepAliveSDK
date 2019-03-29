@@ -16,7 +16,7 @@ import android.util.SparseArray;
 
 import com.sankuai.keepalive.base.CommonConfig;
 import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.strategy.KeepAliveManager;
+import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
 
 import java.util.HashSet;
 
@@ -211,7 +211,7 @@ public class JobManager {
 
     public static void assertPollingService() {
         if (CommonConfig.isDebug()) {
-            assert KeepAliveManager.getInstance().isPollingService();
+            assert WMBKeepAliveManager.getInstance().isPollingService();
         }
     }
 

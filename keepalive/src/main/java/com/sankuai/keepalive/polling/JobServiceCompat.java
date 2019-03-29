@@ -10,9 +10,16 @@ import android.os.IBinder;
 import android.support.annotation.Nullable;
 
 import com.sankuai.keepalive.base.CommonConfig;
+import com.sankuai.keepalive.base.NotificationChannelHelper;
 import com.sankuai.keepalive.base.WMELog;
 import com.sankuai.keepalive.base.WMEServiceForegroundHelper;
-import com.sankuai.keepalive.strategy.KeepAliveManager;
+import com.sankuai.keepalive.guard.PollingWakeUpJobService;
+import com.sankuai.keepalive.strategy.KeepAliveStrategy;
+import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
+
+import static com.sankuai.keepalive.base.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
+import static com.sankuai.keepalive.base.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
+
 
 /**
  * Created by guangwei on 16/9/19.
@@ -37,12 +44,12 @@ public class JobServiceCompat extends Service {
         if (extras != null) {
             intent.putExtras(extras);
         }
-        WMEServiceForegroundHelper.startService(TAG,context.getApplicationContext(), intent);
+        WMEServiceForegroundHelper.startService(TAG, context.getApplicationContext(), intent);
     }
 
     public static void registerJobWorker(Context context, int jobId, JobPendingIntentFactory pendingIntentFactory) {
         WMELog.i(TAG, "registerJobWorker jobId:" + jobId);
-        if (KeepAliveManager.getInstance().isPollingService()) {
+        if (WMBKeepAliveManager.getInstance().isPollingService()) {
             JobManager.registerJobWorker(jobId, pendingIntentFactory);
         } else {
             Bundle extras = new Bundle();
@@ -84,17 +91,29 @@ public class JobServiceCompat extends Service {
         super.onCreate();
 
         startForeground();
+
+        if (WMBKeepAliveManager.getInstance().getKeepAliveStrategy() != null
+                && WMBKeepAliveManager.getInstance().getKeepAliveStrategy().isDaemonGuardStrategy()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                PollingWakeUpJobService.start(this);
+            }
+        }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 1000);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID, WM_POLL_NOTIFICATION_CHANNEL_ID);
 
         String action = intent == null ? null : intent.getAction();
         WMELog.d(TAG, this.getClass().getSimpleName() + " onStartCommand ＋ action ＝ " + action);
         WMELog.i(TAG, "action:" + action);
         if (ACTION_STOP_ALL_JOB.equals(action)) {
             JobManager.stopScheduleAllJob();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
+                    && WMBKeepAliveManager.getInstance().getKeepAliveStrategy() != null
+                    && WMBKeepAliveManager.getInstance().getKeepAliveStrategy().isDaemonGuardStrategy()) {
+                PollingWakeUpJobService.stop(CommonConfig.getApplication());
+            }
             WMELog.i(TAG, "alarm stop all job");
         } else if (ACTION_REGISTER_JOB.equals(action)) {
             int jobId = intent.getIntExtra(EXTRA_JOB_ID, -1);
@@ -127,27 +146,23 @@ public class JobServiceCompat extends Service {
 
     private void startForeground() {
         try {
-            KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
-            if (keepAliveConfig != null) {
-                Notification notification = keepAliveConfig.getForegroundNotification(getApplicationContext());
+            KeepAliveStrategy keepAliveStrategy = WMBKeepAliveManager.getInstance().getKeepAliveStrategy();
+            if (keepAliveStrategy != null) {
+                Notification notification = keepAliveStrategy.getNotification();
                 if (notification != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        WMEServiceForegroundHelper.startForeground(TAG, this);
-                    } else {
-                        startForeground(1000, notification);
-                    }
+                    NotificationChannelHelper.createNotificationChannel(WM_POLL_NOTIFICATION_CHANNEL_ID);
+                    startForeground(FOREGROUND_SERVICE_NOTIFICATION_ID, notification);
                     WMELog.i(TAG, "ServiceForegroundHelper.startForeground");
                 } else {
-                    WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 1000);
+                    WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID,WM_POLL_NOTIFICATION_CHANNEL_ID);
                     WMELog.i(TAG, "ServiceForegroundHelper.startForeground with no notification");
                 }
             } else {
-                WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 1000);
+                WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID,WM_POLL_NOTIFICATION_CHANNEL_ID);
                 WMELog.i(TAG, "ServiceForegroundHelper.startForeground with no config");
             }
         } catch (Exception e) {
             WMELog.catchException(TAG, e);
         }
     }
-
 }

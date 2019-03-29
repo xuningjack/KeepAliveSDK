@@ -1,6 +1,7 @@
 package com.sankuai.keepalive.polling;
 
 import android.app.PendingIntent;
+import android.content.Intent;
 import android.os.Bundle;
 
 import java.io.Serializable;
@@ -10,5 +11,5 @@ import java.io.Serializable;
  */
 
 public interface JobPendingIntentFactory extends Serializable {
-    PendingIntent createPendingIntent(int jobId, Bundle extraData);
+    Intent createPendingIntent(int jobId, Bundle extraData);
 }

@@ -120,7 +120,11 @@ public class KeepAliveActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        safeUnRegisterBroadcastReceiver(this, mExitBroadcastReceiver);
+        try {
+            this.unregisterReceiver(mExitBroadcastReceiver);
+        } catch (Exception e) {
+
+        }
     }
 
     @Override

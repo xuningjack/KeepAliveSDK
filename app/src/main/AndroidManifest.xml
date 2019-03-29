@@ -17,13 +17,6 @@
             </intent-filter>
         </activity>
 
-        <receiver
-            android:name=".PollingBroadcastReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.sankuai.keepalive.ACTION_POLLING_JOB" />
-            </intent-filter>
-        </receiver>
     </application>
 
 </manifest>
