@@ -9,14 +9,26 @@ import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
+import android.os.Looper;
 import android.support.v4.app.NotificationCompat;
 import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
 import android.os.Bundle;
 
-import com.sankuai.keepalive.strategy.KeepAliveConfig;
-import com.sankuai.keepalive.strategy.KeepAliveStrategy;
-import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
+import com.sankuai.meituan.keepalive.KeepAliveManager;
+import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
+import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
+import com.sankuai.meituan.waimaib.account.user.AccountUserCenter;
+import com.sankuai.wme.common.CommonConfig;
+import com.sankuai.wme.constant.MtSPConstants;
+import com.sankuai.wme.sp.MtIPCSPManager;
+import com.sankuai.wme.sp.MtSPManager;
+import com.sankuai.wme.utils.NotificationUtil;
+import com.sankuai.wme.utils.WMELog;
+
+import static com.sankuai.wme.utils.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -25,27 +37,81 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        Intent intent = new Intent(this, MainActivity.class);
-        Notification notification = getDefaultBuilder(this).setLargeIcon(null)
-                .setWhen(0)
-                .setContentTitle("美团外卖商家版保活demo运行中")
-                .setContentIntent(PendingIntent.getActivity(this, 1000, intent, PendingIntent.FLAG_UPDATE_CURRENT))
-                .build();
 
-        WMBKeepAliveManager.getInstance().init(this.getApplication());
-        WMBKeepAliveManager.getInstance().setKeepAliveConfig(new KeepAliveConfig.Builder().
-                setHeartBeatIntervalSecond(5000).
-                build());
-
-        WMBKeepAliveManager.getInstance().setKeepAliveStrategy(new KeepAliveStrategy.Builder().
-                setDaemonGuardStrategy(true).
-                setOnePixelStrategy(true).
-                setForegroundNotification(notification).build());
-
-        WMBKeepAliveManager.getInstance().start();
+        CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
+        MtSPManager.getInstance().init(CommonConfig.getContext());
 
         mPollingBroadcastReceiver = new PollingBroadcastReceiver();
-        LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(WMBKeepAliveManager.ACTION_POLLING_JOB));
+        LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
+
+
+        KeepAliveStrategy.setGuardStrategy(true);
+        KeepAliveStrategy.setLocatorStrategy(true);
+        KeepAliveStrategy.setOnPixelStrategy(true);
+
+        WMBKeepAliveManager.init(getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
+            @Override
+            public Notification getForegroundNotification(Context context) {
+                try {
+                    NotificationCompat.Builder builder = NotificationUtil.getDefaultBuilder(context,WM_POLL_NOTIFICATION_CHANNEL_ID);
+                    Notification notification = builder.setLargeIcon(null)
+                            .setWhen(0)
+                            .setContentTitle("美团外卖商家版运行中")
+                            .setContentIntent(PendingIntent.getActivity(context, 1000, new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT))
+                            .build();
+                    return notification;
+                } catch (Throwable e) {
+                    //fix Caused by: java.lang.NullPointerException: Attempt to invoke interface method 'java.util.List android.os.IUserManager.getProfiles(int, boolean)' on a null object reference
+                    //fix java.lang.NoSuchMethodError: No virtual method setRemoteInputHistory
+                    if (CommonConfig.getIsDebugOrDevMode()) {
+                        throw e;
+                    }
+                    WMELog.catchException(e);
+                    return null;
+                }
+            }
+
+            @Override
+            public boolean isEnableGrantNotification(final String processName) {
+                if (CommonConfig.getContext().getPackageName().equals(processName)) {
+                    return true;
+                } else {
+                    return MtIPCSPManager.getInstance().getBoolean(MtSPConstants.KEY_NOTIFICATION_PERMISSION, false);
+                }
+            }
+
+            @Override
+            public void startPollingOnAppStart(final String processName) {
+                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        WMELog.i("startPollingOnAppStart processName:" + processName);
+                        if (CommonConfig.getContext().getPackageName().equals(processName)) {
+//                            if (AccountUserCenter.checkLogin()) {
+                                WMELog.i("startPollingOnAppStart");
+                                long intervalMillis = 5000;
+                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
+//                            } else {
+//                                WMELog.i("startPollingOnAppStart not login");
+//                            }
+                        } else {
+                            if (AccountUserCenter.checkLoginByIPC()) {
+                                long intervalMillis = 5000;
+                                WMELog.i("startPollingOnAppStart startScheduleJob intervalMillis:" + intervalMillis + " processName:" + processName);
+                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
+                            } else {
+                                WMELog.i("startPollingOnAppStart not login processName:" + processName);
+                            }
+                        }
+                    }
+                }, 5000L);
+            }
+
+            @Override
+            public String getPollingProcessName() {
+                return CommonConfig.getContext().getPackageName();
+            }
+        });
 
     }
 
@@ -54,19 +120,5 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         LocalBroadcastManager.getInstance(this).unregisterReceiver(mPollingBroadcastReceiver);
 
-    }
-
-    public NotificationCompat.Builder getDefaultBuilder(Context context) {
-        Bitmap iconBitmap = BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_launcher);
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context)
-                .setDefaults(Notification.DEFAULT_LIGHTS)
-                .setLargeIcon(iconBitmap)
-                .setContentTitle("")
-                .setContentText("")
-                .setSmallIcon(context.getApplicationInfo().icon)
-                .setAutoCancel(true)
-                .setWhen(System.currentTimeMillis());
-        return builder;
     }
 }

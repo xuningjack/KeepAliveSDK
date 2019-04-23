@@ -1,4 +1,4 @@
-package com.sankuai.keepalive.guard;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.annotation.TargetApi;
 import android.app.job.JobInfo;
@@ -9,11 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-import com.sankuai.keepalive.base.CommonConfig;
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.base.WMEServiceForegroundHelper;
-import com.sankuai.keepalive.polling.JobServiceCompat;
-
+import com.sankuai.wme.common.CommonConfig;
+import com.sankuai.wme.utils.WMELog;
+import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 /**
  * 类描述：

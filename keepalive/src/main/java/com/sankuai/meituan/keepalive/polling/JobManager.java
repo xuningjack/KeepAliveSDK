@@ -1,4 +1,4 @@
-package com.sankuai.keepalive.polling;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -14,9 +14,11 @@ import android.os.SystemClock;
 import android.support.annotation.Nullable;
 import android.util.SparseArray;
 
-import com.sankuai.keepalive.base.CommonConfig;
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
+import com.sankuai.meituan.keepalive.KeepAliveManager;
+import com.sankuai.wme.common.CommonConfig;
+import com.sankuai.wme.sp.MtSPManager;
+import com.sankuai.wme.thread.ThreadManager;
+import com.sankuai.wme.utils.WMELog;
 
 import java.util.HashSet;
 
@@ -26,7 +28,12 @@ import java.util.HashSet;
 public class JobManager {
     private static final String TAG = "JobManager";
     private static final HashSet<Integer> sJobIds = new HashSet<>();
-    private static final SparseArray<JobPendingIntentFactory> sJobMap = new SparseArray<>();
+    private static final SparseArray<JobPollingIntentFactory> sJobMap = new SparseArray<>();
+
+    /**
+     * 轮询增加设置最大执行调度时间方案的开关
+     */
+    public static final String POLLING_JOB_DEADLINE_SWITCH = "polling_job_deadline_switch";
 
     private static final int MAX_DELAY_TIME = 30000;
 
@@ -38,7 +45,7 @@ public class JobManager {
         WMELog.i(TAG, "startScheduleJob id: " + jobId + ", interval: " + intervalMillis);
 
         if (jobId == -1) {
-            if (CommonConfig.isDebug()) {
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw new IllegalArgumentException("jobId illegal:" + jobId);
             }
             return;
@@ -82,21 +89,34 @@ public class JobManager {
         sJobIds.remove(jobId);
     }
 
-    private static void stopJobServiceSchedule(int jobId) {
+    private static void stopJobServiceSchedule(final int jobId) {
         WMELog.i(TAG, "stopJobServiceSchedule with id: " + jobId);
 
-        Context ctx = CommonConfig.getApplication();
+        final Context ctx = CommonConfig.getApplication();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             try {
-                JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                jobScheduler.cancel(jobId);
+                ThreadManager.getInstance().post(ThreadManager.ThreadType.POLLING, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            /*这个做的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
+                            JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                            jobScheduler.cancel(jobId);
+                        }
 
+                    }
+                });
             } catch (Exception e) {
-                if (CommonConfig.isDebug()) {
+                if (CommonConfig.getIsDebugOrDevMode()) {
                     throw e;
                 }
             }
         }
+    }
+
+    public static void stopPollingByJobId(int jobId) {
+        stopAlarmSchedule(jobId);
+        stopJobServiceSchedule(jobId);
     }
 
     private static void stopAlarmSchedule(int jobId) {
@@ -108,26 +128,40 @@ public class JobManager {
             am.cancel(getAlarmJobIntent(ctx, jobId, 0));
         } catch (Exception e) {
             //fix:Caused by: java.lang.SecurityException: get application info: Neither user 1010183 nor current process has android.permission.INTERACT_ACROSS_USERS.
-            if (CommonConfig.isDebug()) {
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw e;
             }
         }
     }
 
-    private static void scheduleByJobService(Context ctx, int jobId, long intervalMillis) {
+    private static void scheduleByJobService(final Context ctx, final int jobId, long intervalMillis) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             //部分手机app force stop后AlarmManager无法唤起而JobScheduler可以唤起,使用JobScheduler调度
             WMELog.i(TAG, "set jobSchedule id: " + jobId + ", interval: " + intervalMillis);
             try {
-                JobInfo.Builder builder = new JobInfo.Builder(jobId, new ComponentName(CommonConfig.getContext(), JobService.class));
+                final JobInfo.Builder builder = new JobInfo.Builder(jobId, new ComponentName(CommonConfig.getContext(), JobService.class));
+//                builder.setPeriodic(intervalMillis);
+//                builder.setPersisted(true);
+//                builder.setRequiresDeviceIdle(true);
                 builder.setMinimumLatency(intervalMillis);
-                builder.setOverrideDeadline(intervalMillis + MAX_DELAY_TIME);
+                if (MtSPManager.getInstance().getInt(POLLING_JOB_DEADLINE_SWITCH, 0) == 1) {
+                    builder.setOverrideDeadline(intervalMillis + MAX_DELAY_TIME);
+                }
                 PersistableBundle extraData = new PersistableBundle();
                 extraData.putLong("interval", intervalMillis);
                 builder.setExtras(extraData);
 
-                JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                jobScheduler.schedule(builder.build());
+                ThreadManager.getInstance().post(ThreadManager.ThreadType.POLLING, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            /*这个做的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
+                            JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                            jobScheduler.schedule(builder.build());
+                        }
+                    }
+                });
+
             } catch (Exception e) {
                 WMELog.i(TAG, "set jobSchedule err:" + e);
             }
@@ -140,7 +174,7 @@ public class JobManager {
         try {
             am.cancel(pendingIntent);
         } catch (Exception e) {
-            if (CommonConfig.isDebug()) {
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw e;
             }
         }
@@ -160,7 +194,7 @@ public class JobManager {
             WMELog.catchException(e);
             //fix:Caused by: java.lang.SecurityException: get application info: Neither user 1010212 nor current process has android.permission.INTERACT_ACROSS_USERS.
             //fix:Caused by: java.lang.RuntimeException: android.os.DeadSystemException
-            if (CommonConfig.isDebug()) {
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw e;
             }
         }
@@ -193,9 +227,9 @@ public class JobManager {
     @Nullable
     protected static AbsJobWorker getJobWorker(int jobId, Bundle data) {
         assertPollingService();
-        JobPendingIntentFactory jobPendingIntentFactory = sJobMap.get(jobId);
+        JobPollingIntentFactory jobPendingIntentFactory = sJobMap.get(jobId);
         if (jobPendingIntentFactory == null) {
-            if (CommonConfig.isDebug()) {
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw new IllegalArgumentException("can't startScheduleJob with unknown id:" + jobId);
             }
             return null;
@@ -204,14 +238,14 @@ public class JobManager {
         return new CommonJobWorker(jobId, jobPendingIntentFactory.createPendingIntent(jobId, data));
     }
 
-    protected static void registerJobWorker(int jobId, JobPendingIntentFactory pendingIntent) {
+    protected static void registerJobWorker(int jobId, JobPollingIntentFactory pendingIntent) {
         assertPollingService();
         sJobMap.put(jobId, pendingIntent);
     }
 
     public static void assertPollingService() {
-        if (CommonConfig.isDebug()) {
-            assert WMBKeepAliveManager.getInstance().isPollingService();
+        if (CommonConfig.getIsDebugOrDevMode()) {
+            assert KeepAliveManager.getInstance().isPollingService();
         }
     }
 

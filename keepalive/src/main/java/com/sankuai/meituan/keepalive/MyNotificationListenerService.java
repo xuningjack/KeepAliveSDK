@@ -1,13 +1,12 @@
-package com.sankuai.keepalive.strategy;
+package com.sankuai.meituan.keepalive;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
-
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.base.WMEServiceForegroundHelper;
+import com.sankuai.wme.utils.WMELog;
+import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 import java.lang.reflect.Method;
 

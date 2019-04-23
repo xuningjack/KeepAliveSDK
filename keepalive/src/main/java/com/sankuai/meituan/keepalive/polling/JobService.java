@@ -1,4 +1,4 @@
-package com.sankuai.keepalive.polling;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.annotation.TargetApi;
 import android.app.job.JobParameters;
@@ -7,8 +7,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.base.WMEServiceForegroundHelper;
+import com.sankuai.wme.utils.WMELog;
+import com.sankuai.wme.utils.WMEServiceForegroundHelper;
+
+import meituan.permission.PermissionHandler;
 
 /**
  * Created by guangwei on 16/9/18.
@@ -33,7 +35,7 @@ public class JobService extends android.app.job.JobService {
     @Override
     public boolean onStartJob(final JobParameters params) {
         int jobId = params.getJobId();
-        WMELog.d(TAG, this.getClass().getSimpleName() + " onStartJob");
+        WMELog.d(PermissionHandler.TAG, this.getClass().getSimpleName() + " onStartJob");
 
         long intervalMillis = 0;
         PersistableBundle extraData = params.getExtras();

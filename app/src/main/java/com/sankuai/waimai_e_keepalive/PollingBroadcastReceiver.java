@@ -4,9 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
-//import com.sankuai.keepalive.util.PollingUtil;
+import com.sankuai.wme.utils.WMELog;
 
 /**
  * 类描述：
@@ -16,8 +14,8 @@ import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
 public class PollingBroadcastReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (WMBKeepAliveManager.ACTION_POLLING_JOB.equals(intent.getAction())) {
-            WMELog.i(WMBKeepAliveManager.TAG, "onReceive ACTION_POLLING_JOB");
+        if (IPolling.ACTION_POLLING_JOB.equals(intent.getAction())) {
+            WMELog.i("PollingBroadcastReceiver", "onReceive ACTION_POLLING_JOB");
         }
     }
 }

@@ -1,25 +1,34 @@
-package com.sankuai.keepalive.polling;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.support.annotation.Nullable;
+import android.support.v4.content.Loader;
 
-import com.sankuai.keepalive.base.CommonConfig;
-import com.sankuai.keepalive.base.NotificationChannelHelper;
-import com.sankuai.keepalive.base.WMELog;
-import com.sankuai.keepalive.base.WMEServiceForegroundHelper;
-import com.sankuai.keepalive.guard.PollingWakeUpJobService;
-import com.sankuai.keepalive.strategy.KeepAliveStrategy;
-import com.sankuai.keepalive.strategy.WMBKeepAliveManager;
+import com.meituan.android.common.locate.LoadConfig;
+import com.meituan.android.common.locate.LocationLoaderFactory;
+import com.meituan.android.common.locate.LocationLoaderFactoryImpl;
+import com.meituan.android.common.locate.loader.LoadConfigImpl;
+import com.sankuai.meituan.keepalive.KeepAliveManager;
+import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
+import com.sankuai.meituan.meituanwaimaibusiness.util.TopAppUtil;
+import com.sankuai.wme.common.CommonConfig;
+import com.sankuai.wme.locator.MTLocator;
+import com.sankuai.wme.sp.MtSPManager;
+import com.sankuai.wme.utils.NotificationChannelHelper;
+import com.sankuai.wme.utils.WMELog;
+import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
-import static com.sankuai.keepalive.base.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
-import static com.sankuai.keepalive.base.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
+import meituan.permission.PermissionHandler;
 
+import static com.sankuai.wme.utils.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
+import static com.sankuai.wme.utils.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
 
 /**
  * Created by guangwei on 16/9/19.
@@ -37,6 +46,11 @@ public class JobServiceCompat extends Service {
     public static final String EXTRA_JOB_INTENT_FACTORY = "job_intent_factory";
     public static final String EXTRA_JOB_INTERVAL = "job_intent_interval";
 
+    private Loader<Location> mLoader;
+
+    private boolean mSwitchSchedulerGuard = false;
+    private boolean mSwitchLocation = false;
+
     public static void start(Context context, String action, Bundle extras) {
         WMELog.i(TAG, "start action:" + action);
         Intent intent = new Intent(context, JobServiceCompat.class);
@@ -44,17 +58,17 @@ public class JobServiceCompat extends Service {
         if (extras != null) {
             intent.putExtras(extras);
         }
-        WMEServiceForegroundHelper.startService(TAG, context.getApplicationContext(), intent);
+        WMEServiceForegroundHelper.startService(TAG,context.getApplicationContext(), intent);
     }
 
-    public static void registerJobWorker(Context context, int jobId, JobPendingIntentFactory pendingIntentFactory) {
+    public static void registerJobWorker(Context context, int jobId, JobPollingIntentFactory pollingIntentFactory) {
         WMELog.i(TAG, "registerJobWorker jobId:" + jobId);
-        if (WMBKeepAliveManager.getInstance().isPollingService()) {
-            JobManager.registerJobWorker(jobId, pendingIntentFactory);
+        if (KeepAliveManager.getInstance().isPollingService()) {
+            JobManager.registerJobWorker(jobId, pollingIntentFactory);
         } else {
             Bundle extras = new Bundle();
             extras.putInt(EXTRA_JOB_ID, jobId);
-            extras.putSerializable(EXTRA_JOB_INTENT_FACTORY, pendingIntentFactory);
+            extras.putSerializable(EXTRA_JOB_INTENT_FACTORY, pollingIntentFactory);
             start(context, ACTION_REGISTER_JOB, extras);
         }
     }
@@ -69,21 +83,16 @@ public class JobServiceCompat extends Service {
             return;
         }
         Intent serviceIntent = JobManager.getScheduleJobIntent(context, jobId, intervalMillis);
+
         try {
             WMEServiceForegroundHelper.startService(TAG, context, serviceIntent);
             WMELog.i(TAG, "startScheduleJob startService jobId:" + jobId + " interval:" + intervalMillis);
         } catch (Exception e) {
-            WMELog.e(TAG, "startScheduleJob:" + e.getMessage());
-            if (CommonConfig.isDebug()) {
+            WMELog.i(TAG, "startScheduleJob:" + e.getMessage());
+            if (CommonConfig.getIsDebugOrDevMode()) {
                 throw e;
             }
         }
-    }
-
-    @Nullable
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
     }
 
     @Override
@@ -92,9 +101,29 @@ public class JobServiceCompat extends Service {
 
         startForeground();
 
-        if (WMBKeepAliveManager.getInstance().getKeepAliveStrategy() != null
-                && WMBKeepAliveManager.getInstance().getKeepAliveStrategy().isDaemonGuardStrategy()) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+        mSwitchSchedulerGuard = MtSPManager.getInstance().getInt(MtPollingSpConstant.KEY_POLLING_SCHEDULER_GUARD, 0) == 1;
+        mSwitchLocation = MtSPManager.getInstance().getInt(MtPollingSpConstant.KEY_POLLING_LOCATOR, 0) == 1;
+
+        if (mSwitchLocation) {
+            LoadConfigImpl loadConfig = new LoadConfigImpl();
+            loadConfig.set(LoadConfig.DELIVER_INTERVAL, "180000");//时间间隔为3分钟
+            LocationLoaderFactory loaderFactory =
+                    new LocationLoaderFactoryImpl(MTLocator.getInstance().getMasterLocator());
+            mLoader = loaderFactory.createLocationLoader(CommonConfig.getContext(), LocationLoaderFactory.LoadStrategy.timer, loadConfig);
+            mLoader.registerListener(0, new Loader.OnLoadCompleteListener<Location>() {
+                @Override
+                public void onLoadComplete(Loader<Location> loader, Location resultLocation) {
+                    Bundle args = null;
+                    if (resultLocation != null) {
+                        //具体的业务逻辑
+                        WMELog.i(TAG, "result on Location");
+                    }
+                }
+            });
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (mSwitchSchedulerGuard) {
                 PollingWakeUpJobService.start(this);
             }
         }
@@ -102,22 +131,33 @@ public class JobServiceCompat extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID, WM_POLL_NOTIFICATION_CHANNEL_ID);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID,WM_POLL_NOTIFICATION_CHANNEL_ID);
 
+        if (mLoader != null && mSwitchLocation) {
+            if (mLoader.isStarted()) {
+                if (TopAppUtil.isForeground()) { //前台停止定位
+                    mLoader.stopLoading();
+                }
+            } else {
+                if (!TopAppUtil.isForeground()) { //后台停止定位
+                    mLoader.startLoading();
+                }
+            }
+        }
         String action = intent == null ? null : intent.getAction();
-        WMELog.d(TAG, this.getClass().getSimpleName() + " onStartCommand ＋ action ＝ " + action);
+        WMELog.d(PermissionHandler.TAG, this.getClass().getSimpleName() + " onStartCommand ＋ action ＝ " + action);
         WMELog.i(TAG, "action:" + action);
         if (ACTION_STOP_ALL_JOB.equals(action)) {
             JobManager.stopScheduleAllJob();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
-                    && WMBKeepAliveManager.getInstance().getKeepAliveStrategy() != null
-                    && WMBKeepAliveManager.getInstance().getKeepAliveStrategy().isDaemonGuardStrategy()) {
-                PollingWakeUpJobService.stop(CommonConfig.getApplication());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                if (mSwitchSchedulerGuard) {
+                    PollingWakeUpJobService.stop(CommonConfig.getApplication());
+                }
             }
             WMELog.i(TAG, "alarm stop all job");
         } else if (ACTION_REGISTER_JOB.equals(action)) {
             int jobId = intent.getIntExtra(EXTRA_JOB_ID, -1);
-            JobPendingIntentFactory jobIntentFactory = (JobPendingIntentFactory) intent.getSerializableExtra(EXTRA_JOB_INTENT_FACTORY);
+            JobPollingIntentFactory jobIntentFactory = (JobPollingIntentFactory) intent.getSerializableExtra(EXTRA_JOB_INTENT_FACTORY);
             JobManager.registerJobWorker(jobId, jobIntentFactory);
             WMELog.i(TAG, "alarm registerJob");
         } else if (ACTION_SCHEDULE_JOB.equals(action)) {
@@ -146,9 +186,10 @@ public class JobServiceCompat extends Service {
 
     private void startForeground() {
         try {
-            KeepAliveStrategy keepAliveStrategy = WMBKeepAliveManager.getInstance().getKeepAliveStrategy();
-            if (keepAliveStrategy != null) {
-                Notification notification = keepAliveStrategy.getNotification();
+            KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+            if (keepAliveConfig != null) {
+                Notification notification = keepAliveConfig.getForegroundNotification(getApplicationContext());
+
                 if (notification != null) {
                     NotificationChannelHelper.createNotificationChannel(WM_POLL_NOTIFICATION_CHANNEL_ID);
                     startForeground(FOREGROUND_SERVICE_NOTIFICATION_ID, notification);
@@ -165,4 +206,20 @@ public class JobServiceCompat extends Service {
             WMELog.catchException(TAG, e);
         }
     }
+
+    @Override
+    public void onDestroy() {
+        WMELog.i(TAG, "onDestroy: destroy JobServiceCompat");
+        if (mSwitchLocation && mLoader != null && mLoader.isStarted()) {
+            mLoader.stopLoading();
+        }
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
 }

@@ -1,4 +1,4 @@
-package com.sankuai.keepalive.polling;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.content.Context;
 import android.os.Bundle;

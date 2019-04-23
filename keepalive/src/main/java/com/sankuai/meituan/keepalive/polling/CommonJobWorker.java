@@ -1,13 +1,12 @@
-package com.sankuai.keepalive.polling;
+package com.sankuai.meituan.keepalive.polling;
 
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.v4.content.LocalBroadcastManager;
 
-import com.sankuai.keepalive.base.CommonConfig;
-import com.sankuai.keepalive.base.WMELog;
-
+import com.sankuai.wme.common.CommonConfig;
+import com.sankuai.wme.utils.WMELog;
 
 /**
  * Created by shen on 17/3/29.
