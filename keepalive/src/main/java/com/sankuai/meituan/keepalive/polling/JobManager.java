@@ -170,15 +170,20 @@ public class JobManager {
 
     private static void scheduleByAlarm(Context ctx, int jobId, long intervalMillis) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pendingIntent = getAlarmJobIntent(ctx, jobId, intervalMillis);
+        PendingIntent pendingIntent = null;
         try {
+            pendingIntent = getAlarmJobIntent(ctx, jobId, intervalMillis);
             am.cancel(pendingIntent);
         } catch (Exception e) {
+            WMELog.catchException(TAG, e);
             if (CommonConfig.getIsDebugOrDevMode()) {
                 throw e;
             }
         }
 
+        if (pendingIntent == null) {
+            return;
+        }
 
         WMELog.i(TAG, "setAlarm, interval: " + intervalMillis);
         try {

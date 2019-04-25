@@ -5,8 +5,8 @@ import android.content.Intent;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
+import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 import com.sankuai.wme.utils.WMELog;
-import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 import java.lang.reflect.Method;
 

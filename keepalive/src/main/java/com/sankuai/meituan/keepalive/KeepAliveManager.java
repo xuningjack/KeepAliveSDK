@@ -21,9 +21,6 @@ public class KeepAliveManager {
     //是否启用1像素保活
     private boolean mEnableKeepAliveActivity = false;
 
-    //是否启用锁屏保活开关
-    public boolean mEnableLockScreen = false;
-
 
     private String mProcessName;
     private KeepAliveActivity.ScreenBroadcastReceiver mScreenBroadcastReceiver;
@@ -59,13 +56,6 @@ public class KeepAliveManager {
             if (mEnableKeepAliveActivity) {
                 mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
             }
-
-            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.LOCK_SCREEN_SWITCH, 0) == 1) {
-                mEnableLockScreen = true;
-            } else {
-                mEnableLockScreen = false;
-            }
-
         }
         KeepAliveNotificationUtil.checkNeedStartPolling(processName);
     }

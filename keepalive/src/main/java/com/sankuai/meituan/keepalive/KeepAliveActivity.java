@@ -169,36 +169,6 @@ public class KeepAliveActivity extends Activity {
                     break;
                 case Intent.ACTION_SCREEN_OFF:
                     //黑屏时启动透明Activity保活
-                    if (KeepAliveManager.getInstance().mEnableLockScreen) {
-                        long lastStartLockActivityTimeStamp = MtSPManager.getInstance().getLong(MtPollingSpConstant.LAST_SCREEN_TIME_STAMP, 0l);
-                        long currentTimeStamp = System.currentTimeMillis();
-                        if (currentTimeStamp - lastStartLockActivityTimeStamp > MIN_START_LOCK_TIME_INTERVAL) { //锁屏时间大于5分钟，才启动锁屏页面
-                            MtSPManager.getInstance().putLong(MtPollingSpConstant.LAST_SCREEN_TIME_STAMP, currentTimeStamp);
-//                            PoiInfo poiInfo = PoiManager.getInstance().getPoiInfo();
-//                            if (poiInfo != null && poiInfo.status == PoiInfoController.POI_STATUS_OPEN && AccountUserCenter.checkLogin()) {
-                                ThreadManager.getInstance().postDelay(ThreadManager.ThreadType.UI, new Runnable() { //延迟1秒启动
-                                    @Override
-                                    public void run() {
-                                        try {
-                                            KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
-                                            String text = km.inKeyguardRestrictedInputMode() ? "screen close" : "screen active";
-                                            WMELog.i("KeepAliveActivity", "text: " + text);
-                                            if (km.inKeyguardRestrictedInputMode()) { //当前为锁屏的状态
-                                                WMELog.i("KeepAliveActivity", "onReceive:screen close ");
-                                                //判断是否锁屏
-                                                Intent lockIntent = new Intent(context, LockGuardMessageActivity.class);
-                                                //在广播中启动Activity的context可能不是Activity对象，所以需要添加NEW_TASK的标志，否则启动时可能会报错。
-                                                lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                                context.startActivity(lockIntent); //启动显示锁屏消息的activity
-                                            }
-                                        } catch (Exception e) {
-                                            WMELog.catchException(e);
-                                        }
-                                    }
-                                }, 1000);
-                            }
-                        }
-//                    }
                     KeepAliveActivity.start(context);
                     break;
                 default:

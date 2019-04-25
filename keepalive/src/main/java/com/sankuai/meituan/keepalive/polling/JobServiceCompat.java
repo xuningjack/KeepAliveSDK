@@ -17,18 +17,18 @@ import com.meituan.android.common.locate.LocationLoaderFactoryImpl;
 import com.meituan.android.common.locate.loader.LoadConfigImpl;
 import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
+import com.sankuai.meituan.keepalive.util.NotificationChannelHelper;
+import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 import com.sankuai.meituan.meituanwaimaibusiness.util.TopAppUtil;
 import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.locator.MTLocator;
 import com.sankuai.wme.sp.MtSPManager;
-import com.sankuai.wme.utils.NotificationChannelHelper;
 import com.sankuai.wme.utils.WMELog;
-import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 import meituan.permission.PermissionHandler;
 
-import static com.sankuai.wme.utils.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
-import static com.sankuai.wme.utils.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
+import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
+import static com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
 
 /**
  * Created by guangwei on 16/9/19.
@@ -104,11 +104,11 @@ public class JobServiceCompat extends Service {
         mSwitchSchedulerGuard = MtSPManager.getInstance().getInt(MtPollingSpConstant.KEY_POLLING_SCHEDULER_GUARD, 0) == 1;
         mSwitchLocation = MtSPManager.getInstance().getInt(MtPollingSpConstant.KEY_POLLING_LOCATOR, 0) == 1;
 
-        if (mSwitchLocation) {
+        if (mSwitchLocation && KeepAliveStrategy.getMasterLocator() != null) {
             LoadConfigImpl loadConfig = new LoadConfigImpl();
             loadConfig.set(LoadConfig.DELIVER_INTERVAL, "180000");//时间间隔为3分钟
             LocationLoaderFactory loaderFactory =
-                    new LocationLoaderFactoryImpl(MTLocator.getInstance().getMasterLocator());
+                    new LocationLoaderFactoryImpl(KeepAliveStrategy.getMasterLocator());
             mLoader = loaderFactory.createLocationLoader(CommonConfig.getContext(), LocationLoaderFactory.LoadStrategy.timer, loadConfig);
             mLoader.registerListener(0, new Loader.OnLoadCompleteListener<Location>() {
                 @Override
@@ -133,7 +133,7 @@ public class JobServiceCompat extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID,WM_POLL_NOTIFICATION_CHANNEL_ID);
 
-        if (mLoader != null && mSwitchLocation) {
+        if (mLoader != null && mSwitchLocation && KeepAliveStrategy.getMasterLocator() != null) {
             if (mLoader.isStarted()) {
                 if (TopAppUtil.isForeground()) { //前台停止定位
                     mLoader.stopLoading();

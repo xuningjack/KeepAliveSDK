@@ -1,5 +1,6 @@
 package com.sankuai.meituan.keepalive.wrapper;
 
+import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
 import com.sankuai.wme.sp.MtSPManager;
 
@@ -9,6 +10,8 @@ import com.sankuai.wme.sp.MtSPManager;
  */
 
 public class KeepAliveStrategy {
+    private static MasterLocator sMasterLocator;
+
     public static void setOnPixelStrategy(boolean strategy) {
         if (strategy) {
             MtSPManager.getInstance().putInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 1);
@@ -31,5 +34,13 @@ public class KeepAliveStrategy {
         } else {
             MtSPManager.getInstance().putInt(MtPollingSpConstant.KEY_POLLING_LOCATOR, 0);
         }
+    }
+
+    public static void setMtLocator(MasterLocator masterLocator) {
+        sMasterLocator = masterLocator;
+    }
+
+    public static MasterLocator getMasterLocator() {
+        return sMasterLocator;
     }
 }

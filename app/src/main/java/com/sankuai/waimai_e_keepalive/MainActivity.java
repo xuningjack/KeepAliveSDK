@@ -1,13 +1,10 @@
 package com.sankuai.waimai_e_keepalive;
 
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.app.NotificationCompat;
@@ -15,6 +12,7 @@ import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
 import android.os.Bundle;
 
+import com.dianping.networklog.Logan;
 import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
@@ -23,6 +21,7 @@ import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
 import com.sankuai.meituan.waimaib.account.user.AccountUserCenter;
 import com.sankuai.wme.common.CommonConfig;
 import com.sankuai.wme.constant.MtSPConstants;
+import com.sankuai.wme.locator.MTLocator;
 import com.sankuai.wme.sp.MtIPCSPManager;
 import com.sankuai.wme.sp.MtSPManager;
 import com.sankuai.wme.utils.NotificationUtil;
@@ -40,6 +39,8 @@ public class MainActivity extends AppCompatActivity {
 
         CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
         MtSPManager.getInstance().init(CommonConfig.getContext());
+        Logan.init(CommonConfig.getContext(), CommonConfig.APPID);
+        MTLocator.getInstance().init(CommonConfig.getApplication());
 
         mPollingBroadcastReceiver = new PollingBroadcastReceiver();
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
@@ -47,6 +48,7 @@ public class MainActivity extends AppCompatActivity {
 
         KeepAliveStrategy.setGuardStrategy(true);
         KeepAliveStrategy.setLocatorStrategy(true);
+        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
         KeepAliveStrategy.setOnPixelStrategy(true);
 
         WMBKeepAliveManager.init(getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {

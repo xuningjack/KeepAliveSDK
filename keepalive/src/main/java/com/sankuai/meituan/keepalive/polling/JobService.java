@@ -7,8 +7,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 
+import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 import com.sankuai.wme.utils.WMELog;
-import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 import meituan.permission.PermissionHandler;
 

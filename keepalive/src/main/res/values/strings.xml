@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">keepalive</string>
+    <string name="price_format_str">￥%s</string>
+    <string name="price_format_str_v5">%s</string>
+    <string name="price_format">￥</string>
+    <string name="price_format_minus">-￥</string>
+    <string name="wm_notification_channel">美团外卖商家</string>
+    <string name="wm_notification_channel_normal">美团外卖商家(通用)</string>
+    <string name="wm_notification_channel_vibrate">美团外卖商家(震动)</string>
+    <string name="wm_notification_channel_sound">美团外卖商家(声音)</string>
+    <string name="wm_notification_channel_content">美团外卖商家正在运行</string>
+    <string name="un_support_call">当前设备不支持通话功能</string>
+    <string name="un_support_sms">当前设备不支持发短信功能</string>
 </resources>

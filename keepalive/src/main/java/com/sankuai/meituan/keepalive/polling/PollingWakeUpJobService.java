@@ -9,9 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 import com.sankuai.wme.common.CommonConfig;
 import com.sankuai.wme.utils.WMELog;
-import com.sankuai.wme.utils.WMEServiceForegroundHelper;
 
 /**
  * 类描述：
