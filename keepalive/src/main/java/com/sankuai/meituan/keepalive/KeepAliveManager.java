@@ -49,8 +49,7 @@ public class KeepAliveManager {
 
 
         if (isPollingService()) {
-            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 0) == 1
-                    && !ROMUtils.isHuawei()) {
+            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 0) == 1) {
                 mEnableKeepAliveActivity = true;
             } else {
                 mEnableKeepAliveActivity = false;
