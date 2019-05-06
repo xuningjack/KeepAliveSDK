@@ -3,6 +3,7 @@ package com.sankuai.meituan.keepalive;
 import android.app.Notification;
 import android.content.Context;
 
+import com.dianping.base.push.pushservice.util.ROMUtils;
 import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
 import com.sankuai.wme.sp.MtSPManager;
 import com.sankuai.wme.utils.WMELog;
@@ -48,7 +49,8 @@ public class KeepAliveManager {
 
 
         if (isPollingService()) {
-            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 0) == 1) {
+            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 0) == 1
+                    && !ROMUtils.isHuawei()) {
                 mEnableKeepAliveActivity = true;
             } else {
                 mEnableKeepAliveActivity = false;
