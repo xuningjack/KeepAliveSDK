@@ -29,4 +29,5 @@ dependencies {
     compile("com.sankuai.wme:platform:${PLATFORM_VERSION}")
 
     compile 'com.meituan.android.common.locate:impl:0.2.6_8.13.7'
+    compile 'com.dianping.android.sdk:sharkpush:2.0.29'
 }
