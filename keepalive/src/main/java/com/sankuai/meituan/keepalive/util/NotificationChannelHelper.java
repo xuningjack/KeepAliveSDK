@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.os.Build;
 
 import com.sankuai.keepalive.R;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
 import com.sankuai.wme.chainmonitor.ChainMonitorManager;
 import com.sankuai.wme.chainmonitor.info.ChainCompleteReportInfo;
 import com.sankuai.wme.common.CommonConfig;
@@ -98,20 +99,20 @@ public class NotificationChannelHelper {
                     switch (channelId) {
                         case WM_POLL_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_POLL_NOTIFICATION_CHANNEL_ID,
-                                    CommonConfig.getApplication().getString(R.string.wm_notification_channel),
+                                    KeepAliveConfig.getAppNotificationTitle(),
                                     WM_POLL_NOTIFICATION_IMPORTANCE);
                             notificationChannel.setSound(null, null);
                             break;
                         case WM_SOUND_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_SOUND_NOTIFICATION_CHANNEL_ID,
-                                    CommonConfig.getApplication().getString(R.string.wm_notification_channel_sound),
+                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_sound),
                                     WM_SOUND_NOTIFICATION_IMPORTANCE);
                             notificationChannel.enableLights(true);
                             notificationChannel.setLightColor(Color.GREEN);
                             break;
                         case WM_VIBRATE_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_VIBRATE_NOTIFICATION_CHANNEL_ID,
-                                    CommonConfig.getApplication().getString(R.string.wm_notification_channel_vibrate),
+                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_vibrate),
                                     WM_VIBRATE_NOTIFICATION_IMPORTANCE);
                             notificationChannel.enableLights(true);
                             notificationChannel.setLightColor(Color.GREEN);
@@ -122,7 +123,7 @@ public class NotificationChannelHelper {
                         case WM_NORMAL_NOTIFICATION_CHANNEL_ID:
                         default:
                             notificationChannel = new NotificationChannel(WM_NORMAL_NOTIFICATION_CHANNEL_ID,
-                                    CommonConfig.getApplication().getString(R.string.wm_notification_channel_normal),
+                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_normal),
                                     WM_NORMAL_NOTIFICATION_IMPORTANCE);
                             notificationChannel.setSound(null, null);
                             break;

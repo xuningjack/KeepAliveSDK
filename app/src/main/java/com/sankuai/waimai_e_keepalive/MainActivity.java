@@ -51,6 +51,9 @@ public class MainActivity extends AppCompatActivity {
         KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
         KeepAliveStrategy.setOnPixelStrategy(true);
 
+        KeepAliveConfig.setAppNotificationTitle("美团外卖商家");
+        KeepAliveConfig.setAppNotificationContent("美团外卖商家版运行中");
+
         WMBKeepAliveManager.init(getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {

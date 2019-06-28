@@ -31,4 +31,14 @@ public class MtPollingSpConstant {
      * 锁屏间隔时间
      */
     public static final String LAST_SCREEN_TIME_STAMP = "lat_screen_time_stamp";
+
+    /**
+     * notification显示的名字
+     */
+    public static final String NOTIFICATION_TITLE = "notification_title";
+
+    /**
+     * notification显示的内容
+     */
+    public static final String NOTIFICATION_CONTENT = "notification_content";
 }

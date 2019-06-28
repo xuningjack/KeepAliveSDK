@@ -17,6 +17,7 @@ import android.provider.Settings;
 import android.support.annotation.NonNull;
 
 import com.sankuai.keepalive.R;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
 import com.sankuai.wme.common.CommonConfig;
 import com.sankuai.wme.utils.WMELog;
 
@@ -136,8 +137,8 @@ public class WMEServiceForegroundHelper {
         PendingIntent pi = PendingIntent.getActivity(CommonConfig.getApplication(), 0, runningIntent, PendingIntent.FLAG_UPDATE_CURRENT);
 
         Notification.Builder builder = new Notification.Builder(service, channelId)
-                .setContentTitle(CommonConfig.getApplication().getResources().getString(R.string.wm_notification_channel))
-                .setContentText(CommonConfig.getApplication().getResources().getString(R.string.wm_notification_channel_content))
+                .setContentTitle(KeepAliveConfig.getAppNotificationTitle())
+                .setContentText(KeepAliveConfig.getAppNotificationContent())
                 .setSmallIcon(CommonConfig.getApplication().getApplicationInfo().icon)
                 .setContentIntent(pi);
         return builder.build();
