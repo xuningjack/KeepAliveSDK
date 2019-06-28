@@ -40,7 +40,7 @@ public class MainActivity extends AppCompatActivity {
         CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
         MtSPManager.getInstance().init(CommonConfig.getContext());
         Logan.init(CommonConfig.getContext(), CommonConfig.APPID);
-        MTLocator.getInstance().init(CommonConfig.getApplication());
+//        MTLocator.getInstance().init(CommonConfig.getApplication());
 
         mPollingBroadcastReceiver = new PollingBroadcastReceiver();
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
@@ -48,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
 
         KeepAliveStrategy.setGuardStrategy(true);
         KeepAliveStrategy.setLocatorStrategy(true);
-        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
+//        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
         KeepAliveStrategy.setOnPixelStrategy(true);
 
         KeepAliveConfig.setAppNotificationTitle("美团外卖商家");

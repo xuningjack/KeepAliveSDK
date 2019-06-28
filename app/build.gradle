@@ -38,5 +38,5 @@ dependencies {
 //    compile 'com.android.support:design:27.1.0'
     compile("com.sankuai.wme:common:1.5.3.6")
 //    compile project(':keepalive')
-    compile 'com.sankuai.keepalive:waimai_e_android_keepalive:0.1.8'
+    compile 'com.sankuai.keepalive:waimai_e_android_keepalive:0.1.13'
 }
