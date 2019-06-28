@@ -37,18 +37,19 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
+        int mType = 1; //debug传1 develop传2  release传3
+        int flavor = 1;
+        String gitHash = ""; //可传空或者接入方的gitHash
+        String processName = "com.sankuai.XX"; //进程名字
+        CommonConfig.init(getApplication(), mType, flavor, gitHash, processName);
         MtSPManager.getInstance().init(CommonConfig.getContext());
         Logan.init(CommonConfig.getContext(), CommonConfig.APPID);
-        MTLocator.getInstance().init(CommonConfig.getApplication());
 
-        mPollingBroadcastReceiver = new PollingBroadcastReceiver();
+        mPollingBroadcastReceiver = new PollingBroadcastReceiver(); //自定义接收广播的接收器，IPolling.ACTION_POLLING_JOB为自定义的Actiong
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
-
 
         KeepAliveStrategy.setGuardStrategy(true);
         KeepAliveStrategy.setLocatorStrategy(true);
-        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
         KeepAliveStrategy.setOnPixelStrategy(true);
 
         WMBKeepAliveManager.init(getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
@@ -88,23 +89,8 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void run() {
                         WMELog.i("startPollingOnAppStart processName:" + processName);
-                        if (CommonConfig.getContext().getPackageName().equals(processName)) {
-//                            if (AccountUserCenter.checkLogin()) {
-                                WMELog.i("startPollingOnAppStart");
-                                long intervalMillis = 5000;
-                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-//                            } else {
-//                                WMELog.i("startPollingOnAppStart not login");
-//                            }
-                        } else {
-                            if (AccountUserCenter.checkLoginByIPC()) {
-                                long intervalMillis = 5000;
-                                WMELog.i("startPollingOnAppStart startScheduleJob intervalMillis:" + intervalMillis + " processName:" + processName);
-                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-                            } else {
-                                WMELog.i("startPollingOnAppStart not login processName:" + processName);
-                            }
-                        }
+                        long intervalMillis = 5000;
+                        JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
                     }
                 }, 5000L);
             }
