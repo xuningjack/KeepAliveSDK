@@ -91,14 +91,20 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
         try {
             WMEServiceForegroundHelper.startService(TAG, CommonConfig.getContext(), intent);
         } catch (Exception e) {
-            e.printStackTrace();
+            WMELog.catchException(TAG, e);
         } finally {
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            jobFinished(params, true);
-        } else {
-            jobFinished(params, false);
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                jobFinished(params, true);
+            } else {
+                jobFinished(params, false);
+            }
+        } catch (Exception e) {
+            WMELog.catchException(TAG, e);
         }
+
         return true;
     }
 
