@@ -98,4 +98,12 @@ public class SharkPushManager {
         NVGlobal.setMultiProcessSupport(support);
     }
 
+    /**
+     * 设备的唯一标识符
+     * @return
+     */
+    public String getUnionid() {
+        return NVGlobal.unionid();
+    }
+
 }
