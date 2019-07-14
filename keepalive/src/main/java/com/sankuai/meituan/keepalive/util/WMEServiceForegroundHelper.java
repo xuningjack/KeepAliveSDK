@@ -12,17 +12,12 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.MessageQueue;
-import android.os.UserHandle;
 import android.provider.Settings;
 import android.support.annotation.NonNull;
 
-import com.sankuai.keepalive.R;
-import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.utils.WMELog;
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
 
 import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_NORMAL_NOTIFICATION_CHANNEL_ID;
-import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
 
 /**
  * Created by liuxin on 18/5/16.
@@ -41,7 +36,7 @@ public class WMEServiceForegroundHelper {
      * @param serviceIntent 启动service所需的Intent
      */
     public static void startService(final String starter, @NonNull final Context context, @NonNull final Intent serviceIntent) {
-        WMELog.i(TAG, starter + " startService call - SDK_INT:" + Build.VERSION.SDK_INT);
+        KeepAliveUtils.logI(TAG, starter + " startService call - SDK_INT:" + Build.VERSION.SDK_INT);
         if (context == null || serviceIntent == null) {
             return;
         }
@@ -50,14 +45,14 @@ public class WMEServiceForegroundHelper {
                 @Override
                 public boolean queueIdle() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        WMELog.i(TAG, starter + " context.startForegroundService call");
+                        KeepAliveUtils.logI(TAG, starter + " context.startForegroundService call");
                         context.startForegroundService(serviceIntent);
                     }
                     return false;
                 }
             });
         } else {
-            WMELog.i(TAG, starter + " context.startService call");
+            KeepAliveUtils.logI(TAG, starter + " context.startService call");
             context.startService(serviceIntent);
         }
     }
@@ -74,14 +69,14 @@ public class WMEServiceForegroundHelper {
     }
 
     public static void startForegroundWithId(final String starter, @NonNull Service service, int notificationId,String channelId) {
-        WMELog.i(TAG, starter + " startForegroundWithId - SDK_INT:" + Build.VERSION.SDK_INT);
+        KeepAliveUtils.logI(TAG, starter + " startForegroundWithId - SDK_INT:" + Build.VERSION.SDK_INT);
         if (service == null) {
             return;
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationManager manager = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
-                NotificationChannelHelper.createNotificationChannel(manager, channelId);
+                NotificationChannelHelper.createNotificationChannel(service.getApplicationContext(), manager, channelId);
 
                 Notification notification = buildNotification(service,channelId);
                 //保护异常 notificationId = 0 替换FOREGROUND_SERVICE_NOTIFICATION_ID
@@ -92,7 +87,7 @@ public class WMEServiceForegroundHelper {
             } else {
             }
         } catch (Throwable e) {
-            WMELog.catchException(e);
+            KeepAliveUtils.logE(e);
         }
     }
 
@@ -103,23 +98,23 @@ public class WMEServiceForegroundHelper {
      * @param service
      */
     public static void startForeground(final String starter, @NonNull Service service) {
-        WMELog.i(TAG, starter + " startForeground - SDK_INT:" + Build.VERSION.SDK_INT);
+        KeepAliveUtils.logI(TAG, starter + " startForeground - SDK_INT:" + Build.VERSION.SDK_INT);
         if (service == null) {
             return;
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationManager manager = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
-                NotificationChannelHelper.createNotificationChannel(manager, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
+                NotificationChannelHelper.createNotificationChannel(service.getApplicationContext(), manager, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
 
                 Notification notification = buildNotification(service);
                 service.startForeground(FOREGROUND_SERVICE_NOTIFICATION_ID, notification);
-                WMELog.i(TAG, starter + " service.startForeground call");
+                KeepAliveUtils.logI(TAG, starter + " service.startForeground call");
             } else {
-                WMELog.i(TAG, starter + " service.startForeground not call");
+                KeepAliveUtils.logI(TAG, starter + " service.startForeground not call");
             }
         } catch (Throwable e) {
-            WMELog.catchException(e);
+            KeepAliveUtils.logE(e);
         }
     }
 
@@ -130,16 +125,17 @@ public class WMEServiceForegroundHelper {
 
     @TargetApi(Build.VERSION_CODES.O)
     private static Notification buildNotification(@NonNull Service service,String channelId) {
+        Context context  = service.getApplicationContext();
         Intent runningIntent = new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         runningIntent.setData(Uri.fromParts("package",
-                CommonConfig.getApplication().getPackageName(), null));
-        PendingIntent pi = PendingIntent.getActivity(CommonConfig.getApplication(), 0, runningIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+                context.getPackageName(), null));
+        PendingIntent pi = PendingIntent.getActivity(context, 0, runningIntent, PendingIntent.FLAG_UPDATE_CURRENT);
 
         Notification.Builder builder = new Notification.Builder(service, channelId)
-                .setContentTitle(KeepAliveConfig.getAppNotificationTitle())
-                .setContentText(KeepAliveConfig.getAppNotificationContent())
-                .setSmallIcon(CommonConfig.getApplication().getApplicationInfo().icon)
+                .setContentTitle(KeepAliveUtils.getAppNotificationTitle())
+                .setContentText(KeepAliveUtils.getAppNotificationContent())
+                .setSmallIcon(context.getApplicationInfo().icon)
                 .setContentIntent(pi);
         return builder.build();
     }

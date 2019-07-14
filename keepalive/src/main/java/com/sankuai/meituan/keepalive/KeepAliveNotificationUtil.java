@@ -9,9 +9,6 @@ import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
 
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.utils.WMELog;
-
 /**
  * Created by shen on 17/8/15.
  */
@@ -22,7 +19,7 @@ public class KeepAliveNotificationUtil {
 
     public static void checkNeedStartPolling(String processName) {
         if (isEnableGrantNotification(processName)) {
-            WMELog.d(TAG, "already EnableGrantNotification");
+            KeepAliveUtils.logI(TAG, "already EnableGrantNotification");
             KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
             if (keepAliveConfig != null) {
                 keepAliveConfig.startPollingOnAppStart(processName);
@@ -43,7 +40,7 @@ public class KeepAliveNotificationUtil {
         if (isEnableGrantNotification) {
             if (isGrantNotificationPermission(activity)) {
                 //已经获取到权限
-                WMELog.d(TAG, "already GrantNotificationPermission");
+                KeepAliveUtils.logI(TAG, "already GrantNotificationPermission");
             } else {
                 if (listener != null && listener.shouldShowGrantNotificationGuide()) {
                     enableNotificationListenerService(activity, true);
@@ -57,7 +54,7 @@ public class KeepAliveNotificationUtil {
                                 activity.startActivityForResult(new Intent(
                                         "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"), REQUEST_GRANT_NOTIFICATION_PERMISSION);
                             } catch (Exception e) {
-                                WMELog.e(TAG, e);
+                                KeepAliveUtils.logE(TAG, e);
                             }
                         }
                     });
@@ -90,17 +87,17 @@ public class KeepAliveNotificationUtil {
     }
 
     public static boolean isGrantNotificationPermission(Context context) {
-        if (!KeepAliveNotificationUtil.isEnableGrantNotification(CommonConfig.getContext().getPackageName())) {
-            WMELog.i("!KeepAliveNotificationUtil.isEnableGrantNotification()");
+        if (!KeepAliveNotificationUtil.isEnableGrantNotification(context.getPackageName())) {
+            KeepAliveUtils.logI("!KeepAliveNotificationUtil.isEnableGrantNotification()");
             return false;
         }
         String string = Settings.Secure.getString(context.getContentResolver(),
                 "enabled_notification_listeners");
 
         if (TextUtils.isEmpty(string)) {
-            WMELog.i("string = null");
+            KeepAliveUtils.logI("string = null");
         } else {
-            WMELog.i(string);
+            KeepAliveUtils.logI(string);
         }
 
         if (string == null || !string.contains(MyNotificationListenerService.class.getName())) {

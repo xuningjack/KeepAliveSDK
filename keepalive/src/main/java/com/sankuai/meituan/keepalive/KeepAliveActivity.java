@@ -17,15 +17,6 @@ import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowManager;
 
-import com.sankuai.meituan.aspectj.annotation.PermissionPassedOrExit;
-import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
-import com.sankuai.meituan.meituanwaimaibusiness.util.ExitManager;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.sp.MtSPManager;
-import com.sankuai.wme.thread.ThreadManager;
-import com.sankuai.wme.utils.WMELog;
-
-import meituan.permission.PermissionHandler;
 
 
 /**
@@ -39,7 +30,7 @@ public class KeepAliveActivity extends Activity {
     protected BroadcastReceiver mExitBroadcastReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            WMELog.i("onReceive ACTION_EXIT_KEEP_ALIVE_ACTIVITY");
+            KeepAliveUtils.logI("onReceive ACTION_EXIT_KEEP_ALIVE_ACTIVITY");
             KeepAliveActivity.this.finish();
         }
     };
@@ -64,23 +55,23 @@ public class KeepAliveActivity extends Activity {
 
             int enableState = packageManager == null ? -1 : packageManager.getComponentEnabledSetting(componentName);
             String info = "start KeepAliveActivity error:" + e.toString() + " enableState:" + enableState + " pkg:" + context.getPackageName();
-            WMELog.i(info);
+            KeepAliveUtils.logI(info);
 
             if (packageManager != null) {
                 packageManager.setComponentEnabledSetting(componentName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             }
             try {
                 context.startActivity(intent);
-                WMELog.i("start KeepAliveActivity success again");
+                KeepAliveUtils.logI("start KeepAliveActivity success again");
             } catch (Exception e1) {
-                WMELog.i("start KeepAliveActivity fail again");
+                KeepAliveUtils.logI("start KeepAliveActivity fail again");
             }
         }
 
     }
 
     public static ScreenBroadcastReceiver registerScreenBroadcastReceiver(Context context) {
-        WMELog.i("registerScreenBroadcastReceiver");
+        KeepAliveUtils.logI("registerScreenBroadcastReceiver");
         ScreenBroadcastReceiver screenBroadcastReceiver = new ScreenBroadcastReceiver();
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -109,8 +100,6 @@ public class KeepAliveActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ExitManager.getInstance().addActivity(this);
-        doCreate();
         Window window = getWindow();
         window.setGravity(Gravity.LEFT | Gravity.TOP);
         WindowManager.LayoutParams params = window.getAttributes();
@@ -128,15 +117,9 @@ public class KeepAliveActivity extends Activity {
         }
     }
 
-    @PermissionPassedOrExit
-    public void doCreate(){
-
-    }
-
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        ExitManager.getInstance().removeActivity(this);
         try {
             mBroadcastManager.unregisterReceiver(mExitBroadcastReceiver);
         } catch (Exception e) {
@@ -156,15 +139,15 @@ public class KeepAliveActivity extends Activity {
         @Override
         public void onReceive(final Context context, Intent intent) {
             String action = intent.getAction();
-            WMELog.i("onReceive :" + action);
+            KeepAliveUtils.logI("onReceive :" + action);
             switch (action) {
                 case Intent.ACTION_USER_PRESENT:
                 case Intent.ACTION_SCREEN_ON:
                     //亮屏时finishActivity
                     try {
-                        LocalBroadcastManager.getInstance(CommonConfig.getContext()).sendBroadcast(new Intent(FINISH_ACTION));
+                        LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(FINISH_ACTION));
                     } catch (Exception e) {
-                        WMELog.catchException(e);
+                        KeepAliveUtils.logE(e);
                     }
                     break;
                 case Intent.ACTION_SCREEN_OFF:
@@ -177,13 +160,10 @@ public class KeepAliveActivity extends Activity {
         }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        PermissionHandler.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
-    }
+//    @Override
+//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+//        PermissionHandler.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
+//    }
 
-    protected String getNetWorkTag() {
-        return getClass().getName();
-    }
 }

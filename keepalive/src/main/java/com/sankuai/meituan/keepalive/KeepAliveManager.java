@@ -1,12 +1,14 @@
 package com.sankuai.meituan.keepalive;
 
+import android.app.Application;
 import android.app.Notification;
 import android.content.Context;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
-import com.dianping.base.push.pushservice.util.ROMUtils;
-import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
-import com.sankuai.wme.sp.MtSPManager;
-import com.sankuai.wme.utils.WMELog;
+import com.sankuai.meituan.keepalive.util.TopAppUtil;
 
 /**
  * Created by shen on 17/3/24.
@@ -26,8 +28,18 @@ public class KeepAliveManager {
     private String mProcessName;
     private KeepAliveActivity.ScreenBroadcastReceiver mScreenBroadcastReceiver;
     private IKeepAliveConfig mKeepAliveConfig;
+    private ILogConfig mLogConfig;
+    private boolean mInit = false;
+    private Handler mPollingHandler;
 
     private KeepAliveManager() {
+        new HandlerThread("polling") {
+            @Override
+            protected void onLooperPrepared() {
+                super.onLooperPrepared();
+                mPollingHandler = new Handler(getLooper());
+            }
+        }.start();
     }
 
     public static KeepAliveManager getInstance() {
@@ -41,28 +53,46 @@ public class KeepAliveManager {
         return sInstance;
     }
 
-    public void init(Context context, IKeepAliveConfig keepAliveConfig, String processName) {
-        WMELog.i(TAG, "KeepAliveManager init");
+    public void init(Context context, String processName, IKeepAliveConfig keepAliveConfig, @NonNull ILogConfig logConfig) {
         mContext = context.getApplicationContext();
-        mKeepAliveConfig = keepAliveConfig;
         mProcessName = processName;
+        mKeepAliveConfig = keepAliveConfig;
+        this.mLogConfig = logConfig;
+        mLogConfig.i(TAG, "KeepAliveManager init");
 
 
         if (isPollingService()) {
-            if (MtSPManager.getInstance().getInt(MtPollingSpConstant.ONE_PIXEL_KEEPALIVE_SWITCH, 0) == 1) {
-                mEnableKeepAliveActivity = true;
-            } else {
-                mEnableKeepAliveActivity = false;
-            }
             if (mEnableKeepAliveActivity) {
                 mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
             }
         }
         KeepAliveNotificationUtil.checkNeedStartPolling(processName);
+
+        TopAppUtil.addWhiteList(KeepAliveActivity.class.getName());
+        TopAppUtil.registerActivityMonitor((Application) context.getApplicationContext());
+
+        mInit = true;
+    }
+
+    public void setEnableKeepAliveActivity(boolean enable) {
+        mEnableKeepAliveActivity = enable;
+        if (!mInit) {
+            return;
+        }
+        if (enable && mScreenBroadcastReceiver != null) {
+            return;
+        } else if (!enable && mScreenBroadcastReceiver == null) {
+            return;
+        } else if (enable) {
+            mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
+        } else {
+            KeepAliveActivity.safeUnRegisterBroadcastReceiver(mContext, mScreenBroadcastReceiver);
+            mScreenBroadcastReceiver = null;
+        }
     }
 
     public void onDestroy() {
-        WMELog.i(TAG, "KeepAliveManager onDestroy");
+        mLogConfig.i(TAG, "KeepAliveManager onDestroy");
         if (mScreenBroadcastReceiver != null) {
             KeepAliveActivity.safeUnRegisterBroadcastReceiver(mContext, mScreenBroadcastReceiver);
             mScreenBroadcastReceiver = null;
@@ -75,12 +105,30 @@ public class KeepAliveManager {
         return mKeepAliveConfig;
     }
 
+    /**
+     * 不确定是否初始化完成，@Nullable
+     * @return
+     */
+    public @Nullable ILogConfig getLogConfig() {
+        return mLogConfig;
+    }
+
     public boolean isPollingService() {
         if (mContext != null && mKeepAliveConfig != null) {
             return (mKeepAliveConfig.getPollingProcessName()).equals(mProcessName);
         }
 
         return false;
+    }
+
+    public void postJob(Runnable runnable) {
+        if (mPollingHandler != null) {
+            mPollingHandler.post(runnable);
+        } else if (!KeepAliveUtils.isReleaseMode()) {
+            throw new RuntimeException("PollingHandler is null");
+        } else {
+            KeepAliveUtils.logE(TAG, new RuntimeException("PollingHandler is null"));
+        }
     }
 
     public interface IKeepAliveConfig {
@@ -91,6 +139,17 @@ public class KeepAliveManager {
         void startPollingOnAppStart(String processName);
 
         String getPollingProcessName();
+
+        boolean isReleaseMode();
+
+        boolean enablePollingJobDeadLineSwitch();
+
+        String getNotificationTitle();
+        String getNotificationContent();
     }
 
+    public interface ILogConfig {
+        void i(String tag, String log);
+        void e(String tag, Throwable e);
+    }
 }

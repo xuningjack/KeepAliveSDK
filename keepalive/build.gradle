@@ -26,7 +26,18 @@ android {
 dependencies {
     compile fileTree(dir: 'libs', include: ['*.jar'])
     compile "com.android.support:appcompat-v7:${ANDROID_SUPPORT_VERSION}"
-    compile("com.sankuai.wme:platform:${PLATFORM_VERSION}")
+    /**
+     * 推送
+     * 负责人：刘心
+     * 对接人：张宇石
+     * https://wiki.sankuai.com/pages/viewpage.action?pageId=535829192
+     * 2.0.3升级原因：适配huaweipushsdk android 8.0
+     * 2.1.09升级原因：从2.1.09 开始和快驴互拉
+     * 2.1.18升级原因：oppopush 接入,oppo push 在android7.0上可用。具体接入测试细节参考文档第11节
+     * 2.1.21升级原因：安全漏洞,点评pushSDK接入的vivo，魅族SDK存在漏洞，可越权调用私有组件。升级此刻，点评已经全量过该版本了
+     */
+    compile 'com.dianping.android.sdk:push:2.1.21.6'
+//    compile("com.sankuai.wme:platform:${PLATFORM_VERSION}")
 
     compile 'com.meituan.android.common.locate:impl:0.2.6_8.13.7'
 }
