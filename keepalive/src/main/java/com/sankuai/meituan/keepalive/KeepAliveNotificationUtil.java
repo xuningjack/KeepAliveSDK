@@ -17,13 +17,11 @@ public class KeepAliveNotificationUtil {
     public static final String TAG = "KeepAliveNotificationUtil";
     public static final int REQUEST_GRANT_NOTIFICATION_PERMISSION = 300;
 
-    public static void checkNeedStartPolling(String processName) {
-        if (isEnableGrantNotification(processName)) {
-            KeepAliveUtils.logI(TAG, "already EnableGrantNotification");
-            KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
-            if (keepAliveConfig != null) {
-                keepAliveConfig.startPollingOnAppStart(processName);
-            }
+    public static void startPollingOnAppStart(String processName) {
+        KeepAliveUtils.logI(TAG, "startPollingOnAppStart");
+        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        if (keepAliveConfig != null) {
+            keepAliveConfig.startPollingOnAppStart(processName);
         }
     }
 

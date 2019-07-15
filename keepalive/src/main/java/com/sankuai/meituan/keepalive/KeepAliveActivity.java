@@ -159,11 +159,4 @@ public class KeepAliveActivity extends Activity {
             }
         }
     }
-
-//    @Override
-//    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-//        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-//        PermissionHandler.onRequestPermissionsResult(requestCode, permissions, grantResults, this);
-//    }
-
 }

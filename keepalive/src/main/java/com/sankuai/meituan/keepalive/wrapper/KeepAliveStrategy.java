@@ -11,7 +11,7 @@ import com.sankuai.meituan.keepalive.KeepAliveManager;
 public class KeepAliveStrategy {
     private static MasterLocator sMasterLocator;
 
-    public static void setOnPixelStrategy(boolean strategy) {
+    protected static void setOnPixelStrategy(boolean strategy) {
         KeepAliveManager.getInstance().setEnableKeepAliveActivity(strategy);
     }
 
@@ -19,7 +19,7 @@ public class KeepAliveStrategy {
     public static boolean getPollingSchedulerGuard() {
         return sPollingSchedulerGuard;
     }
-    public static void setGuardStrategy(boolean enable) {
+    protected static void setGuardStrategy(boolean enable) {
         sPollingSchedulerGuard = enable;
     }
 
@@ -27,11 +27,11 @@ public class KeepAliveStrategy {
     public static boolean getPollingLocator() {
         return sPollingLocator;
     }
-    public static void setLocatorStrategy(boolean enable) {
+    protected static void setLocatorStrategy(boolean enable) {
         sPollingLocator = enable;
     }
 
-    public static void setMtLocator(MasterLocator masterLocator) {
+    protected static void setMtLocator(MasterLocator masterLocator) {
         sMasterLocator = masterLocator;
     }
 

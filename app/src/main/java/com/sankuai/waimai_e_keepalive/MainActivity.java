@@ -7,17 +7,16 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.app.NotificationCompat;
 import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
-import android.os.Bundle;
 import android.util.Log;
 
 import com.sankuai.meituan.keepalive.KeepAliveManager;
-import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
-import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
+import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
 import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,11 +31,11 @@ public class MainActivity extends AppCompatActivity {
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
 
-        KeepAliveStrategy.setGuardStrategy(true);
-        KeepAliveStrategy.setOnPixelStrategy(true);
+        WMBKeepAliveManager.setGuardStrategy(true);
+        WMBKeepAliveManager.setOnPixelStrategy(true);
         //setLocatorStrategy和setMtLocator配套使用，必须保证getMasterLocator是唯一的(单实例)才可以开启
-//        KeepAliveStrategy.setLocatorStrategy(true);
-//        KeepAliveStrategy.setMtLocator(getMasterLocator());
+//        WMBKeepAliveManager.setLocatorStrategy(true);
+//        WMBKeepAliveManager.setMtLocator(getMasterLocator());
 
         WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
             @Override
@@ -66,21 +65,16 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void startPollingOnAppStart(final String processName) {
-                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        Log.i(TAG, "startPollingOnAppStart processName:" + processName);
-                        if (getContext().getPackageName().equals(processName)) {
-//                            if (AccountUserCenter.checkLogin()) {
-                            Log.i(TAG, "startPollingOnAppStart");
+                if (getContext().getPackageName().equals(processName)) {
+                    //主进程启动时，延时5秒启动轮询，若想不初始化就启动，实现空方法即可
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
                             long intervalMillis = 5000;
-                            JobServiceCompat.startScheduleJob(getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-//                            } else {
-//                                Log.i(TAG,"startPollingOnAppStart not login");
-//                            }
+                            WMBKeepAliveManager.start(getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
                         }
-                    }
-                }, 5000L);
+                    }, 5000L);
+                }
             }
 
             @Override
@@ -119,7 +113,18 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        //获取通知栏权限
+        WMBKeepAliveManager.checkGrantNotificationPermission(this, new KeepAliveNotificationUtil.CheckGrantNotificationListener() {
+            @Override
+            public boolean shouldShowGrantNotificationGuide() {
+                return true;
+            }
 
+            @Override
+            public void onShowGrantNotificationGuide(Runnable runnable) {
+                runnable.run();
+            }
+        }, getPackageName());
     }
 
     private static NotificationCompat.Builder getDefaultBuilder(Context context, String channelId) {

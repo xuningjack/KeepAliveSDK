@@ -66,12 +66,12 @@ public class KeepAliveManager {
                 mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
             }
         }
-        KeepAliveNotificationUtil.checkNeedStartPolling(processName);
 
         TopAppUtil.addWhiteList(KeepAliveActivity.class.getName());
         TopAppUtil.registerActivityMonitor((Application) context.getApplicationContext());
 
         mInit = true;
+        KeepAliveNotificationUtil.startPollingOnAppStart(processName);
     }
 
     public void setEnableKeepAliveActivity(boolean enable) {
