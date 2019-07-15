@@ -19,8 +19,6 @@ public class WMBKeepAliveManager {
     public static void init(Context context, String processName, int jobId, String action, KeepAliveManager.IKeepAliveConfig config, KeepAliveManager.ILogConfig logConfig) {
         KeepAliveManager.getInstance().init(context, processName, config,  logConfig);
 
-        if (KeepAliveManager.getInstance().isPollingService()) {
-            JobServiceCompat.registerJobWorker(context, jobId, new PollingJobFactory(action));
-        }
+        JobServiceCompat.registerJobWorker(context, jobId, new PollingJobFactory(action));
     }
 }

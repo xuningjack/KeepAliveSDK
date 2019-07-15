@@ -17,7 +17,6 @@ import com.meituan.android.common.locate.LocationLoaderFactoryImpl;
 import com.meituan.android.common.locate.loader.LoadConfigImpl;
 import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.KeepAliveUtils;
-import com.sankuai.meituan.keepalive.util.MtPollingSpConstant;
 import com.sankuai.meituan.keepalive.util.NotificationChannelHelper;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
