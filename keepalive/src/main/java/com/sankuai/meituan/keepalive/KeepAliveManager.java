@@ -65,7 +65,8 @@ public class KeepAliveManager {
         this.mKeepAliveStrategy = keepAliveStrategy;
         mLogConfig.i(TAG, "KeepAliveManager init");
 
-
+        //1像素保活
+        mEnableKeepAliveActivity = KeepAliveUtils.isOnePixelKeepAliveEnable();
         if (isPollingService()) {
             if (mEnableKeepAliveActivity) {
                 mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);

@@ -3,7 +3,6 @@ package com.sankuai.meituan.keepalive.wrapper;
 import android.app.Activity;
 import android.content.Context;
 
-import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
 import com.sankuai.meituan.keepalive.factory.PollingJobFactory;
@@ -66,8 +65,4 @@ public class WMBKeepAliveManager {
         KeepAliveNotificationUtil.checkGrantNotificationPermission(activity, listener, processName);
     }
 
-    // TODO: syh 2019-07-15 支持停止单个任务
-//    public static void stop(Context context, int jobId) {
-//        
-//    }
 }
