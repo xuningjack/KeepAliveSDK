@@ -23,8 +23,4 @@ public class WMBKeepAliveManager {
             JobServiceCompat.registerJobWorker(context, jobId, new PollingJobFactory(action));
         }
     }
-
-//    public static void setHeartBeatInterval(Context context, int jobId, long intervalMillis) {
-//        JobServiceCompat.startScheduleJob(context, jobId, intervalMillis);
-//    }
 }
