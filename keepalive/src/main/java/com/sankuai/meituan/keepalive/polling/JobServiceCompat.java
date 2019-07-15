@@ -19,6 +19,7 @@ import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.NotificationChannelHelper;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
@@ -42,8 +43,8 @@ public class JobServiceCompat extends Service {
 
     private Loader<Location> mLoader;
 
-    private boolean mSwitchSchedulerGuard = false;
-    private boolean mSwitchLocation = false;
+    private boolean mIsWakeUpKeepAliveEnable = false;
+    private boolean mIsLocationKeepAliveEnable = false;
 
     public static void start(Context context, String action, Bundle extras) {
         KeepAliveUtils.logI(TAG, "start action:" + action);
@@ -92,14 +93,14 @@ public class JobServiceCompat extends Service {
 
         startForeground();
 
-        mSwitchSchedulerGuard = KeepAliveStrategy.getPollingSchedulerGuard();
-        mSwitchLocation = KeepAliveStrategy.getPollingLocator();
+        mIsWakeUpKeepAliveEnable = KeepAliveUtils.isWakeUpKeepAliveEnable();
+        mIsLocationKeepAliveEnable = KeepAliveUtils.isLocationKeepAliveEnable();
 
-        if (mSwitchLocation && KeepAliveStrategy.getMasterLocator() != null) {
+        if (mIsLocationKeepAliveEnable && KeepAliveUtils.getMasterLocator() != null) {
             LoadConfigImpl loadConfig = new LoadConfigImpl();
             loadConfig.set(LoadConfig.DELIVER_INTERVAL, "180000");//时间间隔为3分钟
             LocationLoaderFactory loaderFactory =
-                    new LocationLoaderFactoryImpl(KeepAliveStrategy.getMasterLocator());
+                    new LocationLoaderFactoryImpl(KeepAliveUtils.getMasterLocator());
             mLoader = loaderFactory.createLocationLoader(this.getApplicationContext(), LocationLoaderFactory.LoadStrategy.timer, loadConfig);
             mLoader.registerListener(0, new Loader.OnLoadCompleteListener<Location>() {
                 @Override
@@ -114,7 +115,7 @@ public class JobServiceCompat extends Service {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (mSwitchSchedulerGuard) {
+            if (mIsWakeUpKeepAliveEnable) {
                 PollingWakeUpJobService.start(this);
             }
         }
@@ -122,10 +123,9 @@ public class JobServiceCompat extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-//        startForeground();// TODO: syh 2019-07-12 test
         WMEServiceForegroundHelper.startForegroundWithId(TAG,this, FOREGROUND_SERVICE_NOTIFICATION_ID,WM_POLL_NOTIFICATION_CHANNEL_ID);
 
-        if (mLoader != null && mSwitchLocation && KeepAliveStrategy.getMasterLocator() != null) {
+        if (mLoader != null && mIsLocationKeepAliveEnable && KeepAliveUtils.getMasterLocator() != null) {
             if (mLoader.isStarted()) {
                 if (KeepAliveUtils.isForeground()) { //前台停止定位
                     mLoader.stopLoading();
@@ -142,7 +142,7 @@ public class JobServiceCompat extends Service {
         if (ACTION_STOP_ALL_JOB.equals(action)) {
             JobManager.stopScheduleAllJob(getApplicationContext());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                if (mSwitchSchedulerGuard) {
+                if (mIsWakeUpKeepAliveEnable) {
                     PollingWakeUpJobService.stop(getApplicationContext());
                 }
             }
@@ -178,7 +178,7 @@ public class JobServiceCompat extends Service {
 
     private void startForeground() {
         try {
-            KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+            IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
             if (keepAliveConfig != null) {
                 Notification notification = keepAliveConfig.getForegroundNotification(getApplicationContext());
 
@@ -202,7 +202,7 @@ public class JobServiceCompat extends Service {
     @Override
     public void onDestroy() {
         KeepAliveUtils.logI(TAG, "onDestroy: destroy JobServiceCompat");
-        if (mSwitchLocation && mLoader != null && mLoader.isStarted()) {
+        if (mIsLocationKeepAliveEnable && mLoader != null && mLoader.isStarted()) {
             mLoader.stopLoading();
         }
         super.onDestroy();

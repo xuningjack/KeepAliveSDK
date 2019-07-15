@@ -134,6 +134,14 @@ public class KeepAliveActivity extends Activity {
         return false;
     }
 
+    public static void startFinish(Context context) {
+        try {
+            LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(FINISH_ACTION));
+        } catch (Exception e) {
+            KeepAliveUtils.logE(e);
+        }
+    }
+
     public static class ScreenBroadcastReceiver extends BroadcastReceiver {
 
         @Override
@@ -144,11 +152,7 @@ public class KeepAliveActivity extends Activity {
                 case Intent.ACTION_USER_PRESENT:
                 case Intent.ACTION_SCREEN_ON:
                     //亮屏时finishActivity
-                    try {
-                        LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(FINISH_ACTION));
-                    } catch (Exception e) {
-                        KeepAliveUtils.logE(e);
-                    }
+                    startFinish(context);
                     break;
                 case Intent.ACTION_SCREEN_OFF:
                     //黑屏时启动透明Activity保活

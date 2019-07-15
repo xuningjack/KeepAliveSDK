@@ -15,8 +15,11 @@ import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
 import android.util.Log;
 
-import com.sankuai.meituan.keepalive.KeepAliveManager;
+import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
+import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
 
 public class MainActivity extends AppCompatActivity {
@@ -31,13 +34,7 @@ public class MainActivity extends AppCompatActivity {
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
 
-        WMBKeepAliveManager.setGuardStrategy(true);
-        WMBKeepAliveManager.setOnPixelStrategy(true);
-        //setLocatorStrategy和setMtLocator配套使用，必须保证getMasterLocator是唯一的(单实例)才可以开启
-//        WMBKeepAliveManager.setLocatorStrategy(true);
-//        WMBKeepAliveManager.setMtLocator(getMasterLocator());
-
-        WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
+        WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {
                 //自定义前台服务Notification样式
@@ -101,7 +98,7 @@ public class MainActivity extends AppCompatActivity {
             public String getNotificationContent() {
                 return "美团外卖商家版运行中";
             }
-        }, new KeepAliveManager.ILogConfig() {
+        }, new ILogConfig() {
             @Override
             public void i(String tag, String log) {
                 Log.i(tag, log);
@@ -111,9 +108,30 @@ public class MainActivity extends AppCompatActivity {
             public void e(String tag, Throwable e) {
                 Log.e(tag, e.getMessage());
             }
+        }, new KeepAliveStrategy() {
+            @Override
+            public boolean enableOnePixelKeepAlive() {
+                return true;
+            }
+
+            @Override
+            public boolean enableWakeupKeepAlive() {
+                return true;
+            }
+
+            @Override
+            public boolean enableLocationKeepAlive() {
+                //setLocatorStrategy和setMtLocator配套使用，必须保证getMasterLocator是唯一的(单实例)才可以开启
+                return false;
+            }
+
+            @Override
+            public MasterLocator getMasterLocator() {
+                return null;
+            }
         });
 
-        //获取通知栏权限
+        //获取系统通知栏权限
         WMBKeepAliveManager.checkGrantNotificationPermission(this, new KeepAliveNotificationUtil.CheckGrantNotificationListener() {
             @Override
             public boolean shouldShowGrantNotificationGuide() {
@@ -142,10 +160,21 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        //动态更改1像素保活策略
+        KeepAliveStrategy keepAliveStrategy = WMBKeepAliveManager.getKeepAliveStrategy();
+        if (keepAliveStrategy != null) {
+            boolean enable = ((int) (Math.random() * 10)) > 5;
+            Log.i(TAG, "setOnePixelKeepAlive:" + enable);
+            keepAliveStrategy.setOnePixelKeepAlive(this, enable);
+        }
+    }
+
+    @Override
     public void onDestroy() {
         super.onDestroy();
         LocalBroadcastManager.getInstance(this).unregisterReceiver(mPollingBroadcastReceiver);
-
     }
     
     public Context getContext() {

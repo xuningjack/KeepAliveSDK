@@ -1,19 +1,23 @@
 package com.sankuai.meituan.keepalive;
 
+import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.util.TopAppUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
+import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 public class KeepAliveUtils {
 
     public static final String TAG = "KeepAliveUtils";
 
     public static void logI(String log) {
-        KeepAliveManager.ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
+        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
         if (logConfig != null) {
             logConfig.i(TAG, log);
         }
     }
     public static void logI(String tag, String log) {
-        KeepAliveManager.ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
+        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
         if (logConfig != null) {
             logConfig.i(tag, log);
         }
@@ -24,7 +28,7 @@ public class KeepAliveUtils {
     }
 
     public static void logE(String tag, Throwable throwable) {
-        KeepAliveManager.ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
+        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
         if (logConfig != null) {
             logConfig.e(tag, throwable);
         }
@@ -35,22 +39,42 @@ public class KeepAliveUtils {
     }
 
     public static boolean isReleaseMode() {
-        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
         return keepAliveConfig == null ? true : keepAliveConfig.isReleaseMode();
     }
 
     public static boolean enablePollingJobDeadLineSwitch() {
-        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
         return keepAliveConfig == null ? true : keepAliveConfig.enablePollingJobDeadLineSwitch();
     }
 
     public static String getAppNotificationTitle() {
-        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
         return keepAliveConfig == null ? "" : keepAliveConfig.getNotificationTitle();
     }
 
     public static String getAppNotificationContent() {
-        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
         return keepAliveConfig == null ? "" : keepAliveConfig.getNotificationContent();
+    }
+
+    public static boolean isOnePixelKeepAliveEnable() {
+        KeepAliveStrategy keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveStrategy();
+        return keepAliveConfig == null ? false : keepAliveConfig.enableOnePixelKeepAlive();
+    }
+
+    public static boolean isWakeUpKeepAliveEnable() {
+        KeepAliveStrategy keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveStrategy();
+        return keepAliveConfig == null ? false : keepAliveConfig.enableWakeupKeepAlive();
+    }
+
+    public static boolean isLocationKeepAliveEnable() {
+        KeepAliveStrategy keepAliveStrategy = KeepAliveManager.getInstance().getKeepAliveStrategy();
+        return keepAliveStrategy == null ? false : keepAliveStrategy.enableLocationKeepAlive();
+    }
+
+    public static MasterLocator getMasterLocator() {
+        KeepAliveStrategy keepAliveStrategy = KeepAliveManager.getInstance().getKeepAliveStrategy();
+        return keepAliveStrategy == null ? null : keepAliveStrategy.getMasterLocator();
     }
 }

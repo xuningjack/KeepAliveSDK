@@ -9,6 +9,9 @@ import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
 import com.sankuai.meituan.keepalive.util.TopAppUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
+import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
+import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 /**
  * Created by shen on 17/3/24.
@@ -29,6 +32,7 @@ public class KeepAliveManager {
     private KeepAliveActivity.ScreenBroadcastReceiver mScreenBroadcastReceiver;
     private IKeepAliveConfig mKeepAliveConfig;
     private ILogConfig mLogConfig;
+    private KeepAliveStrategy mKeepAliveStrategy;
     private boolean mInit = false;
     private Handler mPollingHandler;
 
@@ -53,11 +57,12 @@ public class KeepAliveManager {
         return sInstance;
     }
 
-    public void init(Context context, String processName, IKeepAliveConfig keepAliveConfig, @NonNull ILogConfig logConfig) {
+    public void init(Context context, String processName, IKeepAliveConfig keepAliveConfig, @NonNull ILogConfig logConfig, KeepAliveStrategy keepAliveStrategy) {
         mContext = context.getApplicationContext();
         mProcessName = processName;
         mKeepAliveConfig = keepAliveConfig;
         this.mLogConfig = logConfig;
+        this.mKeepAliveStrategy = keepAliveStrategy;
         mLogConfig.i(TAG, "KeepAliveManager init");
 
 
@@ -74,7 +79,7 @@ public class KeepAliveManager {
         KeepAliveNotificationUtil.startPollingOnAppStart(processName);
     }
 
-    public void setEnableKeepAliveActivity(boolean enable) {
+    public void setEnableKeepAliveActivity(Context context, boolean enable) {
         mEnableKeepAliveActivity = enable;
         if (!mInit) {
             return;
@@ -86,6 +91,7 @@ public class KeepAliveManager {
         } else if (enable) {
             mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
         } else {
+            KeepAliveActivity.startFinish(context);
             KeepAliveActivity.safeUnRegisterBroadcastReceiver(mContext, mScreenBroadcastReceiver);
             mScreenBroadcastReceiver = null;
         }
@@ -113,6 +119,10 @@ public class KeepAliveManager {
         return mLogConfig;
     }
 
+    public KeepAliveStrategy getKeepAliveStrategy() {
+        return mKeepAliveStrategy;
+    }
+
     public boolean isPollingService() {
         if (mContext != null && mKeepAliveConfig != null) {
             return (mKeepAliveConfig.getPollingProcessName()).equals(mProcessName);
@@ -131,25 +141,4 @@ public class KeepAliveManager {
         }
     }
 
-    public interface IKeepAliveConfig {
-        Notification getForegroundNotification(Context context);
-
-        boolean isEnableGrantNotification(String processName);
-
-        void startPollingOnAppStart(String processName);
-
-        String getPollingProcessName();
-
-        boolean isReleaseMode();
-
-        boolean enablePollingJobDeadLineSwitch();
-
-        String getNotificationTitle();
-        String getNotificationContent();
-    }
-
-    public interface ILogConfig {
-        void i(String tag, String log);
-        void e(String tag, Throwable e);
-    }
 }

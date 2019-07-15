@@ -16,35 +16,26 @@ import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
 
 public class WMBKeepAliveManager {
 
-
-    /**
-     * 启动1像素保活
-     * @param enable
-     */
-    public static void setOnPixelStrategy(boolean enable) {
-        KeepAliveStrategy.setOnPixelStrategy(enable);
-    }
-
-    public static void setGuardStrategy(boolean enable) {
-        KeepAliveStrategy.setGuardStrategy(enable);
-    }
-
-    public static void setLocatorStrategy(boolean enable) {
-        KeepAliveStrategy.setLocatorStrategy(enable);
-    }
-
-    public static void setMtLocator(MasterLocator masterLocator) {
-        KeepAliveStrategy.setMtLocator(masterLocator);
-    }
-
     /**
      *  任意进程启动时都调用
      * @param processName
      */
-    public static void init(Context context, String processName, int jobId, String action, KeepAliveManager.IKeepAliveConfig config, KeepAliveManager.ILogConfig logConfig) {
-        KeepAliveManager.getInstance().init(context, processName, config,  logConfig);
+    public static void init(Context context, String processName, int jobId, String action, IKeepAliveConfig config, ILogConfig logConfig, KeepAliveStrategy keepAliveStrategy) {
+        KeepAliveManager.getInstance().init(context, processName, config,  logConfig, keepAliveStrategy);
 
         JobServiceCompat.registerJobWorker(context, jobId, new PollingJobFactory(action));
+    }
+
+    public static KeepAliveStrategy getKeepAliveStrategy() {
+        return KeepAliveManager.getInstance().getKeepAliveStrategy();
+    }
+
+    public static IKeepAliveConfig getKeepAliveConfig() {
+        return KeepAliveManager.getInstance().getKeepAliveConfig();
+    }
+
+    public static ILogConfig getLogConfig() {
+        return KeepAliveManager.getInstance().getLogConfig();
     }
 
     /**

@@ -9,6 +9,8 @@ import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
 
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
+
 /**
  * Created by shen on 17/8/15.
  */
@@ -19,7 +21,7 @@ public class KeepAliveNotificationUtil {
 
     public static void startPollingOnAppStart(String processName) {
         KeepAliveUtils.logI(TAG, "startPollingOnAppStart");
-        KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
         if (keepAliveConfig != null) {
             keepAliveConfig.startPollingOnAppStart(processName);
         }
@@ -111,7 +113,7 @@ public class KeepAliveNotificationUtil {
      */
     public static boolean isEnableGrantNotification(String processName) {
         if (Build.VERSION.SDK_INT >= 18) {
-            KeepAliveManager.IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
+            IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
             if (keepAliveConfig != null) {
                 return keepAliveConfig.isEnableGrantNotification(processName);
             }
