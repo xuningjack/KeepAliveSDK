@@ -28,18 +28,15 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-//        CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
-//        Logan.init(getContext(), CommonConfig.APPID);
-//        MTLocator.getInstance().init(CommonConfig.getApplication());
-
         mPollingBroadcastReceiver = new PollingBroadcastReceiver();
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
 
         KeepAliveStrategy.setGuardStrategy(true);
-        KeepAliveStrategy.setLocatorStrategy(true);
-//        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
         KeepAliveStrategy.setOnPixelStrategy(true);
+        //setLocatorStrategy和setMtLocator配套使用，必须保证getMasterLocator是唯一的(单实例)才可以开启
+//        KeepAliveStrategy.setLocatorStrategy(true);
+//        KeepAliveStrategy.setMtLocator(getMasterLocator());
 
         WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
             @Override
