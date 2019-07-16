@@ -1,16 +1,15 @@
 package com.sankuai.meituan.keepalive;
 
 import android.app.Activity;
-import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.support.annotation.Keep;
-import android.support.annotation.NonNull;
 import android.support.v4.content.LocalBroadcastManager;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -162,5 +161,13 @@ public class KeepAliveActivity extends Activity {
                     break;
             }
         }
+    }
+
+    @Override
+    public void finish() {
+        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) {
+            return;
+        }
+        super.finish();
     }
 }
