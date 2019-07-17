@@ -15,10 +15,7 @@ import android.support.annotation.Nullable;
 import android.util.SparseArray;
 
 import com.sankuai.meituan.keepalive.KeepAliveManager;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.sp.MtSPManager;
-import com.sankuai.wme.thread.ThreadManager;
-import com.sankuai.wme.utils.WMELog;
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
 
 import java.util.HashSet;
 
@@ -41,34 +38,33 @@ public class JobManager {
      * @param jobId
      * @param intervalMillis job调度的时间间隔
      */
-    protected static void startScheduleJob(int jobId, long intervalMillis) {
-        WMELog.i(TAG, "startScheduleJob id: " + jobId + ", interval: " + intervalMillis);
+    protected static void startScheduleJob(Context context, int jobId, long intervalMillis) {
+        KeepAliveUtils.logI(TAG, "startScheduleJob id: " + jobId + ", interval: " + intervalMillis);
 
         if (jobId == -1) {
-            if (CommonConfig.getIsDebugOrDevMode()) {
+            if (!KeepAliveUtils.isReleaseMode()) {
                 throw new IllegalArgumentException("jobId illegal:" + jobId);
             }
             return;
         }
-        realStopSchedule(jobId);
+        realStopSchedule(context, jobId);
 
-        realStartSchedule(jobId, intervalMillis);
+        realStartSchedule(context, jobId, intervalMillis);
     }
 
-    protected static void stopScheduleAllJob() {
+    protected static void stopScheduleAllJob(Context context) {
         assertPollingService();
         if (sJobIds == null || sJobIds.size() <= 0) return;
 
         for (Integer jobId : sJobIds) {
-            realStopSchedule(jobId);
+            realStopSchedule(context, jobId);
         }
     }
 
-    private static void realStartSchedule(int jobId, long intervalMillis) {
+    private static void realStartSchedule(Context ctx, int jobId, long intervalMillis) {
         assertPollingService();
         sJobIds.add(jobId);
-        WMELog.i(TAG, "realStartSchedule id:" + jobId + " interval:" + intervalMillis);
-        Context ctx = CommonConfig.getContext();
+        KeepAliveUtils.logI(TAG, "realStartSchedule id:" + jobId + " interval:" + intervalMillis);
         scheduleByAlarm(ctx, jobId, intervalMillis);
         scheduleByJobService(ctx, jobId, intervalMillis);
     }
@@ -78,24 +74,23 @@ public class JobManager {
      *
      * @param jobId
      */
-    private static void realStopSchedule(int jobId) {
+    private static void realStopSchedule(Context context, int jobId) {
         assertPollingService();
-        WMELog.i(TAG, "realStopSchedule id: " + jobId);
+        KeepAliveUtils.logI(TAG, "realStopSchedule id: " + jobId);
 
-        stopJobServiceSchedule(jobId);
+        stopJobServiceSchedule(context, jobId);
 
-        stopAlarmSchedule(jobId);
+        stopAlarmSchedule(context, jobId);
 
         sJobIds.remove(jobId);
     }
 
-    private static void stopJobServiceSchedule(final int jobId) {
-        WMELog.i(TAG, "stopJobServiceSchedule with id: " + jobId);
+    private static void stopJobServiceSchedule(final Context ctx, final int jobId) {
+        KeepAliveUtils.logI(TAG, "stopJobServiceSchedule with id: " + jobId);
 
-        final Context ctx = CommonConfig.getApplication();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             try {
-                ThreadManager.getInstance().post(ThreadManager.ThreadType.POLLING, new Runnable() {
+                KeepAliveManager.getInstance().postJob(new Runnable() {
                     @Override
                     public void run() {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -107,28 +102,27 @@ public class JobManager {
                     }
                 });
             } catch (Exception e) {
-                if (CommonConfig.getIsDebugOrDevMode()) {
+                if (!KeepAliveUtils.isReleaseMode()) {
                     throw e;
                 }
             }
         }
     }
 
-    public static void stopPollingByJobId(int jobId) {
-        stopAlarmSchedule(jobId);
-        stopJobServiceSchedule(jobId);
+    public static void stopPollingByJobId(Context context, int jobId) {
+        stopAlarmSchedule(context, jobId);
+        stopJobServiceSchedule(context, jobId);
     }
 
-    private static void stopAlarmSchedule(int jobId) {
-        WMELog.i(TAG, "stopAlarmSchedule with id: " + jobId);
+    private static void stopAlarmSchedule(Context ctx, int jobId) {
+        KeepAliveUtils.logI(TAG, "stopAlarmSchedule with id: " + jobId);
 
-        Context ctx = CommonConfig.getApplication();
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         try {
             am.cancel(getAlarmJobIntent(ctx, jobId, 0));
         } catch (Exception e) {
             //fix:Caused by: java.lang.SecurityException: get application info: Neither user 1010183 nor current process has android.permission.INTERACT_ACROSS_USERS.
-            if (CommonConfig.getIsDebugOrDevMode()) {
+            if (!KeepAliveUtils.isReleaseMode()) {
                 throw e;
             }
         }
@@ -137,21 +131,21 @@ public class JobManager {
     private static void scheduleByJobService(final Context ctx, final int jobId, long intervalMillis) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             //部分手机app force stop后AlarmManager无法唤起而JobScheduler可以唤起,使用JobScheduler调度
-            WMELog.i(TAG, "set jobSchedule id: " + jobId + ", interval: " + intervalMillis);
+            KeepAliveUtils.logI(TAG, "set jobSchedule id: " + jobId + ", interval: " + intervalMillis);
             try {
-                final JobInfo.Builder builder = new JobInfo.Builder(jobId, new ComponentName(CommonConfig.getContext(), JobService.class));
+                final JobInfo.Builder builder = new JobInfo.Builder(jobId, new ComponentName(ctx, JobService.class));
 //                builder.setPeriodic(intervalMillis);
 //                builder.setPersisted(true);
 //                builder.setRequiresDeviceIdle(true);
                 builder.setMinimumLatency(intervalMillis);
-                if (MtSPManager.getInstance().getInt(POLLING_JOB_DEADLINE_SWITCH, 0) == 1) {
+                if (KeepAliveUtils.enablePollingJobDeadLineSwitch()) {
                     builder.setOverrideDeadline(intervalMillis + MAX_DELAY_TIME);
                 }
                 PersistableBundle extraData = new PersistableBundle();
                 extraData.putLong("interval", intervalMillis);
                 builder.setExtras(extraData);
 
-                ThreadManager.getInstance().post(ThreadManager.ThreadType.POLLING, new Runnable() {
+                KeepAliveManager.getInstance().postJob(new Runnable() {
                     @Override
                     public void run() {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -163,7 +157,7 @@ public class JobManager {
                 });
 
             } catch (Exception e) {
-                WMELog.i(TAG, "set jobSchedule err:" + e);
+                KeepAliveUtils.logI(TAG, "set jobSchedule err:" + e);
             }
         }
     }
@@ -175,8 +169,8 @@ public class JobManager {
             pendingIntent = getAlarmJobIntent(ctx, jobId, intervalMillis);
             am.cancel(pendingIntent);
         } catch (Exception e) {
-            WMELog.catchException(TAG, e);
-            if (CommonConfig.getIsDebugOrDevMode()) {
+            KeepAliveUtils.logE(TAG, e);
+            if (!KeepAliveUtils.isReleaseMode()) {
                 throw e;
             }
         }
@@ -185,7 +179,7 @@ public class JobManager {
             return;
         }
 
-        WMELog.i(TAG, "setAlarm, interval: " + intervalMillis);
+        KeepAliveUtils.logI(TAG, "setAlarm, interval: " + intervalMillis);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + intervalMillis, pendingIntent);
@@ -196,10 +190,10 @@ public class JobManager {
             }
 
         } catch (Exception e) {
-            WMELog.catchException(e);
+            KeepAliveUtils.logE(e);
             //fix:Caused by: java.lang.SecurityException: get application info: Neither user 1010212 nor current process has android.permission.INTERACT_ACROSS_USERS.
             //fix:Caused by: java.lang.RuntimeException: android.os.DeadSystemException
-            if (CommonConfig.getIsDebugOrDevMode()) {
+            if (!KeepAliveUtils.isReleaseMode()) {
                 throw e;
             }
         }
@@ -234,7 +228,7 @@ public class JobManager {
         assertPollingService();
         JobPollingIntentFactory jobPendingIntentFactory = sJobMap.get(jobId);
         if (jobPendingIntentFactory == null) {
-            if (CommonConfig.getIsDebugOrDevMode()) {
+            if (!KeepAliveUtils.isReleaseMode()) {
                 throw new IllegalArgumentException("can't startScheduleJob with unknown id:" + jobId);
             }
             return null;
@@ -249,7 +243,7 @@ public class JobManager {
     }
 
     public static void assertPollingService() {
-        if (CommonConfig.getIsDebugOrDevMode()) {
+        if (!KeepAliveUtils.isReleaseMode()) {
             assert KeepAliveManager.getInstance().isPollingService();
         }
     }

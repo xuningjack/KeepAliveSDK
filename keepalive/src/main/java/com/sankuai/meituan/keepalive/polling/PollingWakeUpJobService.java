@@ -9,9 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.utils.WMELog;
 
 /**
  * 类描述：
@@ -32,7 +31,7 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
             JobScheduler js = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             js.cancel(JobId);
             JobInfo.Builder builder = new JobInfo.Builder(JobId,
-                    new ComponentName(CommonConfig.getContext(), PollingWakeUpJobService.class));
+                    new ComponentName(context, PollingWakeUpJobService.class));
             long currentJobPeriodic = DefaultJobPeriodic;
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -46,7 +45,7 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
             if (js != null) {
                 int errCode = JobScheduler.RESULT_FAILURE;
                 if ((errCode = js.schedule(builder.build())) <= 0) {
-                    WMELog.i(TAG, "schedule PollingWakeUpJobService failed, code: " + errCode);
+                    KeepAliveUtils.logI(TAG, "schedule PollingWakeUpJobService failed, code: " + errCode);
                 }
             }
         } catch (Throwable e) {
@@ -86,12 +85,12 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        WMELog.i(TAG, "onStartJob for guard JobServiceCompat");
-        Intent intent = new Intent(CommonConfig.getContext(), JobServiceCompat.class);
+        KeepAliveUtils.logI(TAG, "onStartJob for guard JobServiceCompat");
+        Intent intent = new Intent(this, JobServiceCompat.class);
         try {
-            WMEServiceForegroundHelper.startService(TAG, CommonConfig.getContext(), intent);
+            WMEServiceForegroundHelper.startService(TAG, this, intent);
         } catch (Exception e) {
-            WMELog.catchException(TAG, e);
+            KeepAliveUtils.logE(TAG, e);
         } finally {
         }
 
@@ -102,7 +101,7 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
                 jobFinished(params, false);
             }
         } catch (Exception e) {
-            WMELog.catchException(TAG, e);
+            KeepAliveUtils.logE(TAG, e);
         }
 
         return true;

@@ -5,60 +5,41 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.app.NotificationCompat;
 import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
-import android.os.Bundle;
+import android.util.Log;
 
-import com.dianping.networklog.Logan;
-import com.sankuai.meituan.keepalive.KeepAliveManager;
-import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
-import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
+import com.meituan.android.common.locate.MasterLocator;
+import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
+import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
-import com.sankuai.meituan.waimaib.account.user.AccountUserCenter;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.constant.MtSPConstants;
-import com.sankuai.wme.locator.MTLocator;
-import com.sankuai.wme.sp.MtIPCSPManager;
-import com.sankuai.wme.sp.MtSPManager;
-import com.sankuai.wme.utils.NotificationUtil;
-import com.sankuai.wme.utils.WMELog;
-
-import static com.sankuai.wme.utils.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
 
 public class MainActivity extends AppCompatActivity {
-
+    private static final String TAG = "MainActivity";
     PollingBroadcastReceiver mPollingBroadcastReceiver;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        CommonConfig.init(getApplication(), 15, 0, "123", getPackageName());
-        MtSPManager.getInstance().init(CommonConfig.getContext());
-        Logan.init(CommonConfig.getContext(), CommonConfig.APPID);
-//        MTLocator.getInstance().init(CommonConfig.getApplication());
-
         mPollingBroadcastReceiver = new PollingBroadcastReceiver();
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
 
-        KeepAliveStrategy.setGuardStrategy(true);
-        KeepAliveStrategy.setLocatorStrategy(true);
-//        KeepAliveStrategy.setMtLocator(MTLocator.getInstance().getMasterLocator());
-        KeepAliveStrategy.setOnPixelStrategy(true);
-
-        KeepAliveConfig.setAppNotificationTitle("美团外卖商家");
-        KeepAliveConfig.setAppNotificationContent("美团外卖商家版运行中");
-
-        WMBKeepAliveManager.init(getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new KeepAliveManager.IKeepAliveConfig() {
+        WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {
+                //自定义前台服务Notification样式
                 try {
-                    NotificationCompat.Builder builder = NotificationUtil.getDefaultBuilder(context,WM_POLL_NOTIFICATION_CHANNEL_ID);
+                    NotificationCompat.Builder builder = getDefaultBuilder(context, "POLLING");
                     Notification notification = builder.setLargeIcon(null)
                             .setWhen(0)
                             .setContentTitle("美团外卖商家版运行中")
@@ -68,62 +49,135 @@ public class MainActivity extends AppCompatActivity {
                 } catch (Throwable e) {
                     //fix Caused by: java.lang.NullPointerException: Attempt to invoke interface method 'java.util.List android.os.IUserManager.getProfiles(int, boolean)' on a null object reference
                     //fix java.lang.NoSuchMethodError: No virtual method setRemoteInputHistory
-                    if (CommonConfig.getIsDebugOrDevMode()) {
-                        throw e;
-                    }
-                    WMELog.catchException(e);
+                    Log.e(TAG, e.getMessage());
                     return null;
                 }
             }
 
             @Override
             public boolean isEnableGrantNotification(final String processName) {
-                if (CommonConfig.getContext().getPackageName().equals(processName)) {
-                    return true;
-                } else {
-                    return MtIPCSPManager.getInstance().getBoolean(MtSPConstants.KEY_NOTIFICATION_PERMISSION, false);
-                }
+                //是否允许获取通知栏权限，可以云控
+                return true;
             }
 
             @Override
             public void startPollingOnAppStart(final String processName) {
-                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        WMELog.i("startPollingOnAppStart processName:" + processName);
-                        if (CommonConfig.getContext().getPackageName().equals(processName)) {
-//                            if (AccountUserCenter.checkLogin()) {
-                                WMELog.i("startPollingOnAppStart");
-                                long intervalMillis = 5000;
-                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-//                            } else {
-//                                WMELog.i("startPollingOnAppStart not login");
-//                            }
-                        } else {
-                            if (AccountUserCenter.checkLoginByIPC()) {
-                                long intervalMillis = 5000;
-                                WMELog.i("startPollingOnAppStart startScheduleJob intervalMillis:" + intervalMillis + " processName:" + processName);
-                                JobServiceCompat.startScheduleJob(CommonConfig.getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-                            } else {
-                                WMELog.i("startPollingOnAppStart not login processName:" + processName);
-                            }
+                if (getContext().getPackageName().equals(processName)) {
+                    //主进程启动时，延时5秒启动轮询，若想不初始化就启动，实现空方法即可
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            long intervalMillis = 5000;
+                            WMBKeepAliveManager.start(getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
                         }
-                    }
-                }, 5000L);
+                    }, 5000L);
+                }
             }
 
             @Override
             public String getPollingProcessName() {
-                return CommonConfig.getContext().getPackageName();
+                return getContext().getPackageName();
+            }
+
+            @Override
+            public boolean isReleaseMode() {
+                return true;
+            }
+
+            @Override
+            public boolean enablePollingJobDeadLineSwitch() {
+                return true;
+            }
+
+            @Override
+            public String getNotificationTitle() {
+                return "美团外卖商家";
+            }
+
+            @Override
+            public String getNotificationContent() {
+                return "美团外卖商家版运行中";
+            }
+        }, new ILogConfig() {
+            @Override
+            public void i(String tag, String log) {
+                Log.i(tag, log);
+            }
+
+            @Override
+            public void e(String tag, Throwable e) {
+                Log.e(tag, e.getMessage());
+            }
+        }, new KeepAliveStrategy() {
+            @Override
+            public boolean enableOnePixelKeepAlive() {
+                return true;
+            }
+
+            @Override
+            public boolean enableWakeupKeepAlive() {
+                return true;
+            }
+
+            @Override
+            public boolean enableLocationKeepAlive() {
+                //setLocatorStrategy和setMtLocator配套使用，必须保证getMasterLocator是唯一的(单实例)才可以开启
+                return false;
+            }
+
+            @Override
+            public MasterLocator getMasterLocator() {
+                return null;
             }
         });
 
+        //获取系统通知栏权限
+        WMBKeepAliveManager.checkGrantNotificationPermission(this, new KeepAliveNotificationUtil.CheckGrantNotificationListener() {
+            @Override
+            public boolean shouldShowGrantNotificationGuide() {
+                return true;
+            }
+
+            @Override
+            public void onShowGrantNotificationGuide(Runnable runnable) {
+                runnable.run();
+            }
+        }, getPackageName());
+    }
+
+    private static NotificationCompat.Builder getDefaultBuilder(Context context, String channelId) {
+        Bitmap iconBitmap = BitmapFactory.decodeResource(context.getResources(), context.getApplicationInfo().icon);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                .setDefaults(Notification.DEFAULT_LIGHTS)
+                .setLargeIcon(iconBitmap)
+                .setContentTitle("")
+                .setContentText("")
+                .setSmallIcon(context.getApplicationInfo().icon)
+                .setAutoCancel(true)
+                .setWhen(System.currentTimeMillis());
+        return builder;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        //动态更改1像素保活策略
+        KeepAliveStrategy keepAliveStrategy = WMBKeepAliveManager.getKeepAliveStrategy();
+        if (keepAliveStrategy != null) {
+            boolean enable = ((int) (Math.random() * 10)) > 5;
+            Log.i(TAG, "setOnePixelKeepAlive:" + enable);
+            keepAliveStrategy.setOnePixelKeepAlive(this, enable);
+        }
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         LocalBroadcastManager.getInstance(this).unregisterReceiver(mPollingBroadcastReceiver);
-
+    }
+    
+    public Context getContext() {
+        return this;
     }
 }

@@ -8,11 +8,7 @@ import android.graphics.Color;
 import android.os.Build;
 
 import com.sankuai.keepalive.R;
-import com.sankuai.meituan.keepalive.wrapper.KeepAliveConfig;
-import com.sankuai.wme.chainmonitor.ChainMonitorManager;
-import com.sankuai.wme.chainmonitor.info.ChainCompleteReportInfo;
-import com.sankuai.wme.common.CommonConfig;
-import com.sankuai.wme.utils.WMELog;
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
 
 import static android.os.Build.VERSION_CODES.O;
 import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.VIBRATE;
@@ -70,24 +66,18 @@ public class NotificationChannelHelper {
                     manager.deleteNotificationChannel(channelId);
                 }
             } catch (Exception e) {
-                WMELog.catchException(e);
+                KeepAliveUtils.logE(e);
             }
         }
     }
 
     @TargetApi(O)
-    public static void createNotificationChannel() {
-        NotificationManager manager = (NotificationManager) CommonConfig.getApplication().getSystemService(Context.NOTIFICATION_SERVICE);
-        createNotificationChannel(manager, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
+    public static void createNotificationChannel(Context context, String channelId) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        createNotificationChannel(context, manager, channelId);
     }
 
-    @TargetApi(O)
-    public static void createNotificationChannel(String channelId) {
-        NotificationManager manager = (NotificationManager) CommonConfig.getApplication().getSystemService(Context.NOTIFICATION_SERVICE);
-        createNotificationChannel(manager, channelId);
-    }
-
-    public static void createNotificationChannel(NotificationManager notificationManager, String channelId) {
+    public static void createNotificationChannel(Context context, NotificationManager notificationManager, String channelId) {
         if (null == notificationManager) {
             return;
         }
@@ -99,20 +89,20 @@ public class NotificationChannelHelper {
                     switch (channelId) {
                         case WM_POLL_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_POLL_NOTIFICATION_CHANNEL_ID,
-                                    KeepAliveConfig.getAppNotificationTitle(),
+                                    KeepAliveUtils.getAppNotificationTitle(),
                                     WM_POLL_NOTIFICATION_IMPORTANCE);
                             notificationChannel.setSound(null, null);
                             break;
                         case WM_SOUND_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_SOUND_NOTIFICATION_CHANNEL_ID,
-                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_sound),
+                                    KeepAliveUtils.getAppNotificationTitle() + context.getString(R.string.wm_notification_channel_sound),
                                     WM_SOUND_NOTIFICATION_IMPORTANCE);
                             notificationChannel.enableLights(true);
                             notificationChannel.setLightColor(Color.GREEN);
                             break;
                         case WM_VIBRATE_NOTIFICATION_CHANNEL_ID:
                             notificationChannel = new NotificationChannel(WM_VIBRATE_NOTIFICATION_CHANNEL_ID,
-                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_vibrate),
+                                    KeepAliveUtils.getAppNotificationTitle() + context.getString(R.string.wm_notification_channel_vibrate),
                                     WM_VIBRATE_NOTIFICATION_IMPORTANCE);
                             notificationChannel.enableLights(true);
                             notificationChannel.setLightColor(Color.GREEN);
@@ -123,7 +113,7 @@ public class NotificationChannelHelper {
                         case WM_NORMAL_NOTIFICATION_CHANNEL_ID:
                         default:
                             notificationChannel = new NotificationChannel(WM_NORMAL_NOTIFICATION_CHANNEL_ID,
-                                    KeepAliveConfig.getAppNotificationTitle() + CommonConfig.getApplication().getString(R.string.wm_notification_channel_normal),
+                                    KeepAliveUtils.getAppNotificationTitle() + context.getString(R.string.wm_notification_channel_normal),
                                     WM_NORMAL_NOTIFICATION_IMPORTANCE);
                             notificationChannel.setSound(null, null);
                             break;
@@ -132,32 +122,7 @@ public class NotificationChannelHelper {
                 }
             }
         } catch (Exception e) {
-            WMELog.catchException(e);
-        }
-    }
-
-    public static void getChannelPriority(String channelId) {
-        NotificationManager manager = (NotificationManager) CommonConfig.getApplication().getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) {
-            return;
-        }
-
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (manager.getNotificationChannel(channelId) != null) {
-                    NotificationChannel channel = manager.getNotificationChannel(channelId);
-                    int priority = channel.getImportance();
-                    if (priority != NotificationManager.IMPORTANCE_MIN && priority != NotificationManager.IMPORTANCE_LOW) {
-                        ChainMonitorManager.reportNormal(new ChainCompleteReportInfo(CommonSnifferConstants.NOTIFICATION_CHANNEL,
-                                CommonSnifferConstants.POLLING_NOTIFICATION_CHANNEL, CommonSnifferConstants.POLLING_CHANNEL_IMPORTANCE_NORMAL, String.valueOf(priority)));
-                    } else {
-                        ChainMonitorManager.reportException(new ChainCompleteReportInfo(CommonSnifferConstants.NOTIFICATION_CHANNEL,
-                                CommonSnifferConstants.POLLING_NOTIFICATION_CHANNEL, CommonSnifferConstants.POLLING_CHANNEL_IMPORTANCE_UNNORMAL, String.valueOf(priority)));
-                    }
-                }
-            }
-        } catch (Exception e) {
-            WMELog.catchException(e);
+            KeepAliveUtils.logE(e);
         }
     }
 }
