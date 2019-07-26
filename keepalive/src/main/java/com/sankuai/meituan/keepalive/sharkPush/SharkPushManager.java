@@ -23,15 +23,6 @@ public class SharkPushManager {
     private SharkPushManager() {
     }
 
-    private static boolean sDebugDisableSharkPush = false;
-
-    public static void disableSharkPush(boolean disable) {
-        sDebugDisableSharkPush = disable;
-    }
-    public static boolean isSharkPushDisabled() {
-        return sDebugDisableSharkPush;
-    }
-
     private static volatile SharkPushManager instance = null;
 
     public static SharkPushManager getInstance() {
