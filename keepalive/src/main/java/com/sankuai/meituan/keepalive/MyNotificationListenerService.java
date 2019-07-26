@@ -29,7 +29,6 @@ public class MyNotificationListenerService extends NotificationListenerService {
         super.onCreate();
         /*因为@SuppressLint该服务之前lint一直没有扫描出来，调用startForeground不会再出现异常*/
         WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 0 ,WM_NORMAL_NOTIFICATION_CHANNEL_ID);
-        clearMemory();
     }
 
     public void onListenerConnected() {
@@ -52,14 +51,4 @@ public class MyNotificationListenerService extends NotificationListenerService {
         KeepAliveUtils.logI(TAG, "onNotificationPosted sbn");
     }
 
-    private void clearMemory() {
-        try {
-            Class clazz = Class.forName("com.sankuai.meituan.meituanwaimaibusiness.base.AppApplication");
-            Method method = clazz.getMethod("clearMemory");
-            method.setAccessible(true);
-            method.invoke(getApplication());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
 }
