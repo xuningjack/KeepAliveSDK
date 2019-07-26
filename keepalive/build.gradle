@@ -28,4 +28,5 @@ dependencies {
     compile "com.android.support:appcompat-v7:${ANDROID_SUPPORT_VERSION}"
 
     compile 'com.meituan.android.common.locate:impl:0.2.6_8.13.7'
+    compile 'com.dianping.android.sdk:sharkpush:2.0.29'
 }
