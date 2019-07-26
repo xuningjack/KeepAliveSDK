@@ -1,10 +1,16 @@
 package com.sankuai.meituan.keepalive.sharkPush;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
+import android.text.TextUtils;
 
 import com.dianping.nvnetwork.NVGlobal;
 import com.dianping.sharkpush.SharkPush;
 import com.dianping.sharkpush.SharkPushRequest;
+import com.sankuai.meituan.keepalive.util.TopAppUtil;
+
+import java.util.List;
 
 /**
  * 类描述：
@@ -12,7 +18,9 @@ import com.dianping.sharkpush.SharkPushRequest;
  */
 
 public class SharkPushManager {
-    private SharkPushManager(){
+    private int activityStartCount = 0;
+
+    private SharkPushManager() {
     }
 
     private static volatile SharkPushManager instance = null;
@@ -29,30 +37,60 @@ public class SharkPushManager {
     }
 
     /**
+     * 初始化SharkPush SDK
      * 初始化配置
      * @param context
      * @param appId    app在移动之家生成的应用ID
      * @param unionid  设备的唯一标识符，可通过unionId在cat监控查询端到端用户日志
      */
-    public void initNVGlobal(Context context, int appId, final String unionid) {
+    public void initSharkPush(Context context, int appId, final String unionid, boolean disableInBackground) {
+        SharkPush.init();
         NVGlobal.init(context, appId, new NVGlobal.UnionidCallback() {
             @Override
             public String unionid() {
                 return unionid;
             }
         });
-    }
 
+        if (disableInBackground) {
+            TopAppUtil.CustomActivityLifecycle customActivityLifecycle = new TopAppUtil.CustomActivityLifecycle() {
+                @Override
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                    activityStartCount++;
+                    if (activityStartCount == 1) {
+                        NVGlobal.setBackgroundMode(false);
+                    }
 
-    /**
-     * 初始化SharkPush SDK
-     */
-    public void initSharkPush() {
-        SharkPush.init();
+                }
+
+                @Override
+                public void onActivityStopped(Activity activity) {
+                    activityStartCount--; //数值从1到0说明是从前台切到后台
+                    if (activityStartCount == 0) {
+                        NVGlobal.setBackgroundMode(true);
+                    }
+
+                }
+            };
+            TopAppUtil.registerCustomActivityLifeCycle(customActivityLifecycle);
+        }
     }
 
     public int registerPush(String cmd, SharkPushRequest.PushCallback callback) {
         return SharkPush.registerPush(cmd, callback);
+    }
+
+    public int registerPush(List<String> cmdList, SharkPushRequest.PushCallback callback) {
+        StringBuilder stringBuilder = new StringBuilder();
+        for (String cmd : cmdList) {
+            if (!TextUtils.isEmpty(cmd)) {
+                if (stringBuilder.length() > 0) {
+                    stringBuilder.append("|");
+                }
+                stringBuilder.append(cmd);
+            }
+        }
+        return SharkPush.registerPush(stringBuilder.toString(), callback);
     }
 
     public void unRegisterPush(int requestId) {
