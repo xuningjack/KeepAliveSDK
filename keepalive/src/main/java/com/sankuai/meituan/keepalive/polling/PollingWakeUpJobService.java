@@ -12,6 +12,8 @@ import android.os.Build;
 import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 
+import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_NORMAL_NOTIFICATION_CHANNEL_ID;
+
 /**
  * 类描述：
  * 作者：Created by qiuyue03 on 2019/3/14.
@@ -57,14 +59,14 @@ public class PollingWakeUpJobService extends android.app.job.JobService {
     public void onCreate() {
         super.onCreate();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WMEServiceForegroundHelper.startForeground(TAG, this);
+            WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WMEServiceForegroundHelper.startForeground(TAG, this);
+            WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         }
         return super.onStartCommand(intent, flags, startId);
     }

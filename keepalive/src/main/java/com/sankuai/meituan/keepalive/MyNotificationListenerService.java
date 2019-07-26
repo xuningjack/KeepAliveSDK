@@ -9,6 +9,8 @@ import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 
 import java.lang.reflect.Method;
 
+import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_NORMAL_NOTIFICATION_CHANNEL_ID;
+
 /**
  * Created by shen on 17/8/3.
  */
@@ -19,14 +21,14 @@ public class MyNotificationListenerService extends NotificationListenerService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG,this,0 ,WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         return super.onStartCommand(intent, flags, startId);
     }
 
     public void onCreate() {
         super.onCreate();
         /*因为@SuppressLint该服务之前lint一直没有扫描出来，调用startForeground不会再出现异常*/
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG,this, 0 ,WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         clearMemory();
     }
 

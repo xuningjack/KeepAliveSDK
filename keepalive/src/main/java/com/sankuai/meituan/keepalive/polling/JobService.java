@@ -10,6 +10,8 @@ import android.os.PersistableBundle;
 import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 
+import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_NORMAL_NOTIFICATION_CHANNEL_ID;
+
 /**
  * Created by guangwei on 16/9/18.
  */
@@ -20,14 +22,14 @@ public class JobService extends android.app.job.JobService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         return super.onStartCommand(intent, flags, startId);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
     }
 
     @Override
