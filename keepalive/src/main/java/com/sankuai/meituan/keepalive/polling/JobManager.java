@@ -93,17 +93,30 @@ public class JobManager {
                 KeepAliveManager.getInstance().postJob(new Runnable() {
                     @Override
                     public void run() {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            /*这个做的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
-                            JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                            jobScheduler.cancel(jobId);
-                        }
-
+                        /*这个post的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
+                        safeCancelJob(ctx, jobId);
                     }
                 });
             } catch (Exception e) {
                 if (!KeepAliveUtils.isReleaseMode()) {
                     throw e;
+                } else {
+                    KeepAliveUtils.logE(TAG, e);
+                }
+            }
+        }
+    }
+
+    private static void safeCancelJob(Context ctx, int jobId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                jobScheduler.cancel(jobId);
+            } catch (Exception e) {
+                if (!KeepAliveUtils.isReleaseMode()) {
+                    throw e;
+                } else {
+                    KeepAliveUtils.logE(TAG, e);
                 }
             }
         }
@@ -148,16 +161,32 @@ public class JobManager {
                 KeepAliveManager.getInstance().postJob(new Runnable() {
                     @Override
                     public void run() {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            /*这个做的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
-                            JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                            jobScheduler.schedule(builder.build());
-                        }
+                        /*这个post的原因是为了解决跨进程anr，当system_server繁忙时会有这样的情况出现*/
+                        safeScheduleJob(ctx, builder.build());
                     }
                 });
 
             } catch (Exception e) {
-                KeepAliveUtils.logI(TAG, "set jobSchedule err:" + e);
+                if (!KeepAliveUtils.isReleaseMode()) {
+                    throw e;
+                } else {
+                    KeepAliveUtils.logI(TAG, "set jobSchedule err:" + e);
+                }
+            }
+        }
+    }
+
+    private static void safeScheduleJob(Context ctx, JobInfo jobInfo) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                JobScheduler jobScheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                jobScheduler.schedule(jobInfo);
+            } catch (Exception e) {
+                if (!KeepAliveUtils.isReleaseMode()) {
+                    throw e;
+                } else {
+                    KeepAliveUtils.logE(TAG, e);
+                }
             }
         }
     }
