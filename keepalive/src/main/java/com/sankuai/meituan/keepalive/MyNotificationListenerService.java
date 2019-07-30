@@ -6,7 +6,6 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
-import com.sankuai.wme.utils.WMELog;
 
 import java.lang.reflect.Method;
 
@@ -32,23 +31,23 @@ public class MyNotificationListenerService extends NotificationListenerService {
     }
 
     public void onListenerConnected() {
-        WMELog.d(TAG, "onListenerConnected");
+        KeepAliveUtils.logI(TAG, "onListenerConnected");
     }
 
     public void onNotificationPosted(StatusBarNotification sbn) {
-        WMELog.d(TAG, "onNotificationPosted");
+        KeepAliveUtils.logI(TAG, "onNotificationPosted");
     }
 
     public void onNotificationRemoved(StatusBarNotification sbn) {
-        WMELog.d(TAG, "onNotificationRemoved");
+        KeepAliveUtils.logI(TAG, "onNotificationRemoved");
     }
 
     public void onNotificationRemoved(StatusBarNotification sbn, RankingMap rankingMap) {
-        WMELog.d(TAG, "onNotificationRemoved sbn");
+        KeepAliveUtils.logI(TAG, "onNotificationRemoved sbn");
     }
 
     public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) {
-        WMELog.d(TAG, "onNotificationPosted sbn");
+        KeepAliveUtils.logI(TAG, "onNotificationPosted sbn");
     }
 
     private void clearMemory() {
