@@ -17,6 +17,7 @@ import android.util.Log;
 
 import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
 import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
@@ -34,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
         LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
 
+        final String appName = getPackageManager().getApplicationLabel(getApplicationInfo()).toString();
         WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {
@@ -42,7 +44,8 @@ public class MainActivity extends AppCompatActivity {
                     NotificationCompat.Builder builder = getDefaultBuilder(context, "POLLING");
                     Notification notification = builder.setLargeIcon(null)
                             .setWhen(0)
-                            .setContentTitle("美团外卖商家版运行中")
+                            .setContentTitle(KeepAliveUtils.getAppNotificationTitle())
+                            .setContentText(KeepAliveUtils.getAppNotificationContent())
                             .setContentIntent(PendingIntent.getActivity(context, 1000, new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT))
                             .build();
                     return notification;
@@ -91,12 +94,12 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public String getNotificationTitle() {
-                return "美团外卖商家";
+                return appName;
             }
 
             @Override
             public String getNotificationContent() {
-                return "美团外卖商家版运行中";
+                return appName + "运行中";
             }
         }, new ILogConfig() {
             @Override
