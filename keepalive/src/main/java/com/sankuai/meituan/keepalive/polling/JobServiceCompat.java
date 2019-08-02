@@ -32,8 +32,8 @@ import static com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper.FORE
 public class JobServiceCompat extends Service {
     public static final String TAG = JobServiceCompat.class.getSimpleName();
 
-    public static final String ACTION_STOP_ALL_JOB = "com.sankuai.meituan.ACTION_STOP_ALL_JOB";
-    public static final String ACTION_REGISTER_JOB = "com.sankuai.meituan.ACTION_REGISTER_JOB";
+    // TODO: syh 2019-08-02 去掉
+//    public static final String ACTION_REGISTER_JOB = "com.sankuai.meituan.ACTION_REGISTER_JOB";
     public static final String ACTION_SCHEDULE_JOB = "com.sankuai.meituan.ACTION_SCHEDULE_JOB";
     public static final String ACTION_DO_ALARM_JOB = "com.sankuai.meituan.ACTION_DO_ALARM_JOB";
 
@@ -56,36 +56,46 @@ public class JobServiceCompat extends Service {
         WMEServiceForegroundHelper.startService(TAG,context.getApplicationContext(), intent);
     }
 
-    public static void registerJobWorker(Context context, int jobId, JobPollingIntentFactory pollingIntentFactory) {
-        KeepAliveUtils.logI(TAG, "registerJobWorker jobId:" + jobId);
-        if (KeepAliveManager.getInstance().isPollingService()) {
-            JobManager.registerJobWorker(jobId, pollingIntentFactory);
-        } else {
-            Bundle extras = new Bundle();
-            extras.putInt(EXTRA_JOB_ID, jobId);
-            extras.putSerializable(EXTRA_JOB_INTENT_FACTORY, pollingIntentFactory);
-            start(context, ACTION_REGISTER_JOB, extras);
-        }
-    }
+//    public static void registerJobWorker(Context context, int jobId, JobPollingIntentFactory pollingIntentFactory) {
+//        KeepAliveUtils.logI(TAG, "registerJobWorker jobId:" + jobId);
+//        if (KeepAliveManager.getInstance().isPollingService()) {
+//            JobManager.registerJobWorker(jobId, pollingIntentFactory);
+//        } else {
+//            Bundle extras = new Bundle();
+//            extras.putInt(EXTRA_JOB_ID, jobId);
+//            extras.putSerializable(EXTRA_JOB_INTENT_FACTORY, pollingIntentFactory);
+//            start(context, ACTION_REGISTER_JOB, extras);
+//        }
+//    }public static void registerJobWorker(Context context, int jobId, JobPollingIntentFactory pollingIntentFactory) {
+//        KeepAliveUtils.logI(TAG, "registerJobWorker jobId:" + jobId);
+//        if (KeepAliveManager.getInstance().isPollingService()) {
+//            JobManager.registerJobWorker(jobId, pollingIntentFactory);
+//        } else {
+//            Bundle extras = new Bundle();
+//            extras.putInt(EXTRA_JOB_ID, jobId);
+//            extras.putSerializable(EXTRA_JOB_INTENT_FACTORY, pollingIntentFactory);
+//            start(context, ACTION_REGISTER_JOB, extras);
+//        }
+//    }
 
-    public static void stopScheduleAllJob(Context context) {
-        start(context, ACTION_STOP_ALL_JOB, null);
-    }
+//    public static void stopScheduleAllJob(Context context) {
+//        start(context, ACTION_STOP_ALL_JOB, null);
+//    }
 
-    public static void startScheduleJob(Context context, int jobId, long intervalMillis) {
-        if (context == null) {
-            KeepAliveUtils.logI(TAG, "startScheduleJob jobId:" + jobId + " context is null");
-            return;
-        }
-        Intent serviceIntent = JobManager.getScheduleJobIntent(context, jobId, intervalMillis);
-
-        try {
-            WMEServiceForegroundHelper.startService(TAG, context, serviceIntent);
-            KeepAliveUtils.logI(TAG, "startScheduleJob startService jobId:" + jobId + " interval:" + intervalMillis);
-        } catch (Exception e) {
-            KeepAliveUtils.logE(TAG, e);
-        }
-    }
+//    public static void startScheduleJob(Context context, int jobId, long intervalMillis) {
+//        if (context == null) {
+//            KeepAliveUtils.logI(TAG, "startScheduleJob jobId:" + jobId + " context is null");
+//            return;
+//        }
+//        Intent serviceIntent = JobManager.getScheduleJobIntent(context, jobId, intervalMillis);
+//
+//        try {
+//            WMEServiceForegroundHelper.startService(TAG, context, serviceIntent);
+//            KeepAliveUtils.logI(TAG, "startScheduleJob startService jobId:" + jobId + " interval:" + intervalMillis);
+//        } catch (Exception e) {
+//            KeepAliveUtils.logE(TAG, e);
+//        }
+//    }
 
     @Override
     public void onCreate() {
@@ -139,20 +149,7 @@ public class JobServiceCompat extends Service {
         String action = intent == null ? null : intent.getAction();
         KeepAliveUtils.logI(TAG, this.getClass().getSimpleName() + " onStartCommand ＋ action ＝ " + action);
         KeepAliveUtils.logI(TAG, "action:" + action);
-        if (ACTION_STOP_ALL_JOB.equals(action)) {
-            JobManager.stopScheduleAllJob(getApplicationContext());
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                if (mIsWakeUpKeepAliveEnable) {
-                    PollingWakeUpJobService.stop(getApplicationContext());
-                }
-            }
-            KeepAliveUtils.logI(TAG, "alarm stop all job");
-        } else if (ACTION_REGISTER_JOB.equals(action)) {
-            int jobId = intent.getIntExtra(EXTRA_JOB_ID, -1);
-            JobPollingIntentFactory jobIntentFactory = (JobPollingIntentFactory) intent.getSerializableExtra(EXTRA_JOB_INTENT_FACTORY);
-            JobManager.registerJobWorker(jobId, jobIntentFactory);
-            KeepAliveUtils.logI(TAG, "alarm registerJob");
-        } else if (ACTION_SCHEDULE_JOB.equals(action)) {
+        if (ACTION_SCHEDULE_JOB.equals(action)) {
             int jobId = intent.getIntExtra(EXTRA_JOB_ID, -1);
             long jobInterval = intent.getLongExtra(EXTRA_JOB_INTERVAL, -1L);
             KeepAliveUtils.logI(TAG, "alarm schedule job,interval:" + jobInterval);
@@ -161,12 +158,7 @@ public class JobServiceCompat extends Service {
             int jobId = intent.getIntExtra(EXTRA_JOB_ID, -1);
             long intervalMillis = intent.getLongExtra(EXTRA_JOB_INTERVAL, -1L);
 
-            AbsJobWorker jobWorker = JobManager.getJobWorker(jobId, null);
-
-            KeepAliveUtils.logI(TAG, "do job by alarm,interval:" + intervalMillis);
-            if (jobWorker != null) {
-                jobWorker.doJob(getApplicationContext(), null);
-            }
+            KeepAliveUtils.onPollingJob(jobId, intervalMillis);
 
             //需要循环的重新scheduleJob，用于重新执行alarm循环任务与jobService任务。这两者可能有一个挂掉了
             if (intervalMillis > 0) {

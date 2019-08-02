@@ -43,16 +43,28 @@ public class SharkPushManager {
      * @param appId    app在移动之家生成的应用ID
      * @param unionid  设备的唯一标识符，可通过unionId在cat监控查询端到端用户日志
      */
-    public void initSharkPush(Context context, int appId, final String unionid, boolean disableInBackground) {
-        SharkPush.init();
-        NVGlobal.init(context, appId, new NVGlobal.UnionidCallback() {
-            @Override
-            public String unionid() {
-                return unionid;
+    public void initSharkPush(Context context, int appId, final String unionid, boolean isReleaseMode, boolean initSharkInSDK) {
+        if (initSharkInSDK) {
+            NVGlobal.disableWns(true);
+            NVGlobal.init(context, appId, new NVGlobal.UnionidCallback() {
+                @Override
+                public String unionid() {
+                    return unionid;
+                }
+            });
+            //这块这么调用的背景比较复杂，具体请参考wiki：https://km.sankuai.com/page/64864967
+            if (isReleaseMode) {
+                NVGlobal.setDebug(false);
+            } else {
+                NVGlobal.setDebug(true);
+                NVGlobal.debugTunnelAddress("10.72.197.200", 8000);
             }
-        });
+        }
 
-        if (disableInBackground) {
+
+        SharkPush.init();
+
+        if (initSharkInSDK) {
             TopAppUtil.CustomActivityLifecycle customActivityLifecycle = new TopAppUtil.CustomActivityLifecycle() {
                 @Override
                 public void onActivityCreated(Activity activity, Bundle savedInstanceState) {

@@ -17,52 +17,33 @@ import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
 
 public class KeepAliveNotificationUtil {
     public static final String TAG = "KeepAliveNotificationUtil";
-    public static final int REQUEST_GRANT_NOTIFICATION_PERMISSION = 300;
-
-    public static void startPollingOnAppStart(String processName) {
-        KeepAliveUtils.logI(TAG, "startPollingOnAppStart");
-        IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
-        if (keepAliveConfig != null) {
-            keepAliveConfig.startPollingOnAppStart(processName);
-        }
-    }
 
     /**
      * 检查是否需要引导弹窗
      *
      * @param activity
      */
-    public static void checkGrantNotificationPermission(final Activity activity, CheckGrantNotificationListener listener, String processName) {
+    public static void requestGrantNotificationPermission(final Activity activity, final int requestCode) {
         if (activity == null) {
             return;
         }
-        boolean isEnableGrantNotification = isEnableGrantNotification(processName);
-        if (isEnableGrantNotification) {
-            if (isGrantNotificationPermission(activity)) {
-                //已经获取到权限
-                KeepAliveUtils.logI(TAG, "already GrantNotificationPermission");
-            } else {
-                if (listener != null && listener.shouldShowGrantNotificationGuide()) {
-                    enableNotificationListenerService(activity, true);
-                    listener.onShowGrantNotificationGuide(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                if (activity.isFinishing()) {
-                                    return;
-                                }
-                                activity.startActivityForResult(new Intent(
-                                        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"), REQUEST_GRANT_NOTIFICATION_PERMISSION);
-                            } catch (Exception e) {
-                                KeepAliveUtils.logE(TAG, e);
-                            }
-                        }
-                    });
-                }
-            }
+        if (Build.VERSION.SDK_INT < 18) {
+            return;
+        }
+        if (isGrantNotificationPermission(activity)) {
+            //已经获取到权限
+            KeepAliveUtils.logI(TAG, "already GrantNotificationPermission");
         } else {
-            //开关关闭，disable组件，设置会失效
-            enableNotificationListenerService(activity, false);
+            enableNotificationListenerService(activity, true);
+            try {
+                if (activity.isFinishing()) {
+                    return;
+                }
+                activity.startActivityForResult(new Intent(
+                        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"), requestCode);
+            } catch (Exception e) {
+                KeepAliveUtils.logE(TAG, e);
+            }
         }
     }
 
@@ -87,8 +68,7 @@ public class KeepAliveNotificationUtil {
     }
 
     public static boolean isGrantNotificationPermission(Context context) {
-        if (!KeepAliveNotificationUtil.isEnableGrantNotification(context.getPackageName())) {
-            KeepAliveUtils.logI("!KeepAliveNotificationUtil.isEnableGrantNotification()");
+        if (Build.VERSION.SDK_INT < 18) {
             return false;
         }
         String string = Settings.Secure.getString(context.getContentResolver(),
@@ -106,18 +86,4 @@ public class KeepAliveNotificationUtil {
         return true;
     }
 
-    /**
-     * 开启获取通知权的云控开关
-     *
-     * @return
-     */
-    public static boolean isEnableGrantNotification(String processName) {
-        if (Build.VERSION.SDK_INT >= 18) {
-            IKeepAliveConfig keepAliveConfig = KeepAliveManager.getInstance().getKeepAliveConfig();
-            if (keepAliveConfig != null) {
-                return keepAliveConfig.isEnableGrantNotification(processName);
-            }
-        }
-        return false;
-    }
 }
