@@ -26,11 +26,6 @@ public class JobManager {
     private static final String TAG = "JobManager";
     private static final HashSet<Integer> sJobIds = new HashSet<>();
 
-    /**
-     * 轮询增加设置最大执行调度时间方案的开关
-     */
-    public static final String POLLING_JOB_DEADLINE_SWITCH = "polling_job_deadline_switch";
-
     private static final int MAX_DELAY_TIME = 30000;
 
     /**

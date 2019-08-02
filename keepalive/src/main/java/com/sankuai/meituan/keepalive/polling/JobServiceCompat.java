@@ -20,7 +20,6 @@ import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.NotificationChannelHelper;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
-import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_POLL_NOTIFICATION_CHANNEL_ID;
 import static com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper.FOREGROUND_SERVICE_NOTIFICATION_ID;
