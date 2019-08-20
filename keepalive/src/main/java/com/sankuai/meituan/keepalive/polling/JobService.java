@@ -49,10 +49,7 @@ public class JobService extends android.app.job.JobService {
         KeepAliveUtils.logI("doJob by jobSchedule: " + jobId + " interval:" + intervalMillis);
 
 
-        AbsJobWorker jobWorker = getJobWorker(jobId, null);
-        if (jobWorker != null) {
-            jobWorker.doJob(getApplicationContext(), null);
-        }
+        KeepAliveUtils.onPollingJob(jobId, intervalMillis);
 
         //需要循环的重新scheduleJob，用于重新执行alarm循环任务与jobService任务。这两者可能有一个挂掉了
         if (intervalMillis > 0) {
@@ -69,11 +66,4 @@ public class JobService extends android.app.job.JobService {
         return false;
     }
 
-    private AbsJobWorker getJobWorker(int jobId, Bundle data) {
-        AbsJobWorker jobWorker = JobManager.getJobWorker(jobId, data);
-        if (jobWorker == null) {
-            return null;
-        }
-        return jobWorker;
-    }
 }

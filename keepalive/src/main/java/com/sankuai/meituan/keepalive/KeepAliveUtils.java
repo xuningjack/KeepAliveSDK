@@ -2,8 +2,8 @@ package com.sankuai.meituan.keepalive;
 
 import com.meituan.android.common.locate.MasterLocator;
 import com.sankuai.meituan.keepalive.util.TopAppUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveCallback;
 import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
-import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 public class KeepAliveUtils {
@@ -11,15 +11,15 @@ public class KeepAliveUtils {
     public static final String TAG = "KeepAliveUtils";
 
     public static void logI(String log) {
-        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
-        if (logConfig != null) {
-            logConfig.i(TAG, log);
+        IKeepAliveCallback keepAliveCallback = KeepAliveManager.getInstance().getKeepAliveCallback();
+        if (keepAliveCallback != null) {
+            keepAliveCallback.i(TAG, log);
         }
     }
     public static void logI(String tag, String log) {
-        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
-        if (logConfig != null) {
-            logConfig.i(tag, log);
+        IKeepAliveCallback keepAliveCallback = KeepAliveManager.getInstance().getKeepAliveCallback();
+        if (keepAliveCallback != null) {
+            keepAliveCallback.i(tag, log);
         }
     }
 
@@ -28,9 +28,9 @@ public class KeepAliveUtils {
     }
 
     public static void logE(String tag, Throwable throwable) {
-        ILogConfig logConfig = KeepAliveManager.getInstance().getLogConfig();
-        if (logConfig != null) {
-            logConfig.e(tag, throwable);
+        IKeepAliveCallback keepAliveCallback = KeepAliveManager.getInstance().getKeepAliveCallback();
+        if (keepAliveCallback != null) {
+            keepAliveCallback.e(tag, throwable);
         }
     }
     
@@ -76,5 +76,20 @@ public class KeepAliveUtils {
     public static MasterLocator getMasterLocator() {
         KeepAliveStrategy keepAliveStrategy = KeepAliveManager.getInstance().getKeepAliveStrategy();
         return keepAliveStrategy == null ? null : keepAliveStrategy.getMasterLocator();
+    }
+
+    public static void onPollingJob(int jobId, long intervalMillis) {
+        IKeepAliveCallback keepAliveCallback = KeepAliveManager.getInstance().getKeepAliveCallback();
+        if (keepAliveCallback != null) {
+            try {
+                keepAliveCallback.onPollingJob(jobId, intervalMillis);
+            } catch (Exception e) {
+                if (isReleaseMode()) {
+                    logE(e);
+                } else {
+                    throw e;
+                }
+            }
+        }
     }
 }
