@@ -1,7 +1,6 @@
 package com.sankuai.meituan.keepalive;
 
 import android.app.Application;
-import android.app.Notification;
 import android.content.Context;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -9,8 +8,8 @@ import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
 import com.sankuai.meituan.keepalive.util.TopAppUtil;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveCallback;
 import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
-import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 
 /**
@@ -28,10 +27,9 @@ public class KeepAliveManager {
     private boolean mEnableKeepAliveActivity = false;
 
 
-    private String mProcessName;
     private KeepAliveActivity.ScreenBroadcastReceiver mScreenBroadcastReceiver;
     private IKeepAliveConfig mKeepAliveConfig;
-    private ILogConfig mLogConfig;
+    private IKeepAliveCallback mKeepAliveCallback;
     private KeepAliveStrategy mKeepAliveStrategy;
     private boolean mInit = false;
     private Handler mPollingHandler;
@@ -57,27 +55,26 @@ public class KeepAliveManager {
         return sInstance;
     }
 
-    public void init(Context context, String processName, IKeepAliveConfig keepAliveConfig, @NonNull ILogConfig logConfig, KeepAliveStrategy keepAliveStrategy) {
+    public void init(Context context, @NonNull IKeepAliveConfig keepAliveConfig, @NonNull IKeepAliveCallback keepAliveCallback, KeepAliveStrategy keepAliveStrategy) {
         mContext = context.getApplicationContext();
-        mProcessName = processName;
-        mKeepAliveConfig = keepAliveConfig;
-        this.mLogConfig = logConfig;
+        this.mKeepAliveConfig = keepAliveConfig;
+        this.mKeepAliveCallback = keepAliveCallback;
         this.mKeepAliveStrategy = keepAliveStrategy;
-        mLogConfig.i(TAG, "KeepAliveManager init");
+        mKeepAliveCallback.i(TAG, "KeepAliveManager init");
 
         //1像素保活
         mEnableKeepAliveActivity = KeepAliveUtils.isOnePixelKeepAliveEnable();
-        if (isPollingService()) {
-            if (mEnableKeepAliveActivity) {
-                mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
-            }
+        if (mEnableKeepAliveActivity) {
+            mScreenBroadcastReceiver = KeepAliveActivity.registerScreenBroadcastReceiver(mContext);
         }
 
         TopAppUtil.addWhiteList(KeepAliveActivity.class.getName());
         TopAppUtil.registerActivityMonitor((Application) context.getApplicationContext());
 
         mInit = true;
-        KeepAliveNotificationUtil.startPollingOnAppStart(processName);
+        if (keepAliveConfig != null && keepAliveCallback != null) {
+            keepAliveCallback.initSuccess();
+        }
     }
 
     public void setEnableKeepAliveActivity(Context context, boolean enable) {
@@ -99,7 +96,7 @@ public class KeepAliveManager {
     }
 
     public void onDestroy() {
-        mLogConfig.i(TAG, "KeepAliveManager onDestroy");
+        mKeepAliveCallback.i(TAG, "KeepAliveManager onDestroy");
         if (mScreenBroadcastReceiver != null) {
             KeepAliveActivity.safeUnRegisterBroadcastReceiver(mContext, mScreenBroadcastReceiver);
             mScreenBroadcastReceiver = null;
@@ -116,20 +113,13 @@ public class KeepAliveManager {
      * 不确定是否初始化完成，@Nullable
      * @return
      */
-    public @Nullable ILogConfig getLogConfig() {
-        return mLogConfig;
+    public @Nullable
+    IKeepAliveCallback getKeepAliveCallback() {
+        return mKeepAliveCallback;
     }
 
     public KeepAliveStrategy getKeepAliveStrategy() {
         return mKeepAliveStrategy;
-    }
-
-    public boolean isPollingService() {
-        if (mContext != null && mKeepAliveConfig != null) {
-            return (mKeepAliveConfig.getPollingProcessName()).equals(mProcessName);
-        }
-
-        return false;
     }
 
     public void postJob(Runnable runnable) {

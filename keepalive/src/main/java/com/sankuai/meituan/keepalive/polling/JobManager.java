@@ -20,17 +20,11 @@ import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import java.util.HashSet;
 
 /**
- * Created by guangwei on 16/9/18.
+ * 轮询API入口
  */
 public class JobManager {
     private static final String TAG = "JobManager";
     private static final HashSet<Integer> sJobIds = new HashSet<>();
-    private static final SparseArray<JobPollingIntentFactory> sJobMap = new SparseArray<>();
-
-    /**
-     * 轮询增加设置最大执行调度时间方案的开关
-     */
-    public static final String POLLING_JOB_DEADLINE_SWITCH = "polling_job_deadline_switch";
 
     private static final int MAX_DELAY_TIME = 30000;
 
@@ -38,7 +32,7 @@ public class JobManager {
      * @param jobId
      * @param intervalMillis job调度的时间间隔
      */
-    protected static void startScheduleJob(Context context, int jobId, long intervalMillis) {
+    public static void startScheduleJob(Context context, int jobId, long intervalMillis) {
         KeepAliveUtils.logI(TAG, "startScheduleJob id: " + jobId + ", interval: " + intervalMillis);
 
         if (jobId == -1) {
@@ -52,17 +46,22 @@ public class JobManager {
         realStartSchedule(context, jobId, intervalMillis);
     }
 
-    protected static void stopScheduleAllJob(Context context) {
-        assertPollingService();
-        if (sJobIds == null || sJobIds.size() <= 0) return;
-
-        for (Integer jobId : sJobIds) {
-            realStopSchedule(context, jobId);
+    public static void stopScheduleAllJob(Context context) {
+        if (sJobIds != null && sJobIds.size() > 0) {
+            for (Integer jobId : sJobIds) {
+                realStopSchedule(context, jobId);
+            }
         }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (KeepAliveUtils.isWakeUpKeepAliveEnable()) {
+                PollingWakeUpJobService.stop(context);
+            }
+        }
+        KeepAliveUtils.logI(TAG, "alarm stop all job");
     }
 
     private static void realStartSchedule(Context ctx, int jobId, long intervalMillis) {
-        assertPollingService();
         sJobIds.add(jobId);
         KeepAliveUtils.logI(TAG, "realStartSchedule id:" + jobId + " interval:" + intervalMillis);
         scheduleByAlarm(ctx, jobId, intervalMillis);
@@ -75,7 +74,6 @@ public class JobManager {
      * @param jobId
      */
     private static void realStopSchedule(Context context, int jobId) {
-        assertPollingService();
         KeepAliveUtils.logI(TAG, "realStopSchedule id: " + jobId);
 
         stopJobServiceSchedule(context, jobId);
@@ -127,7 +125,7 @@ public class JobManager {
         stopJobServiceSchedule(context, jobId);
     }
 
-    private static void stopAlarmSchedule(Context ctx, int jobId) {
+    public static void stopAlarmSchedule(Context ctx, int jobId) {
         KeepAliveUtils.logI(TAG, "stopAlarmSchedule with id: " + jobId);
 
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -250,31 +248,6 @@ public class JobManager {
         intent.putExtra(JobServiceCompat.EXTRA_JOB_INTERVAL, intervalMillis);
 
         return intent;
-    }
-
-    @Nullable
-    protected static AbsJobWorker getJobWorker(int jobId, Bundle data) {
-        assertPollingService();
-        JobPollingIntentFactory jobPendingIntentFactory = sJobMap.get(jobId);
-        if (jobPendingIntentFactory == null) {
-            if (!KeepAliveUtils.isReleaseMode()) {
-                throw new IllegalArgumentException("can't startScheduleJob with unknown id:" + jobId);
-            }
-            return null;
-        }
-
-        return new CommonJobWorker(jobId, jobPendingIntentFactory.createPendingIntent(jobId, data));
-    }
-
-    protected static void registerJobWorker(int jobId, JobPollingIntentFactory pendingIntent) {
-        assertPollingService();
-        sJobMap.put(jobId, pendingIntent);
-    }
-
-    public static void assertPollingService() {
-        if (!KeepAliveUtils.isReleaseMode()) {
-            assert KeepAliveManager.getInstance().isPollingService();
-        }
     }
 
 }

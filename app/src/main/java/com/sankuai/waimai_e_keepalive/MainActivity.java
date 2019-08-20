@@ -4,37 +4,33 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.app.NotificationCompat;
-import android.support.v4.content.LocalBroadcastManager;
 import android.support.v7.app.AppCompatActivity;
 import android.util.Log;
 
 import com.meituan.android.common.locate.MasterLocator;
-import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
+import com.sankuai.meituan.keepalive.KeepAliveUtils;
+import com.sankuai.meituan.keepalive.wrapper.IKeepAliveCallback;
 import com.sankuai.meituan.keepalive.wrapper.IKeepAliveConfig;
-import com.sankuai.meituan.keepalive.wrapper.ILogConfig;
 import com.sankuai.meituan.keepalive.wrapper.KeepAliveStrategy;
 import com.sankuai.meituan.keepalive.wrapper.WMBKeepAliveManager;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
-    PollingBroadcastReceiver mPollingBroadcastReceiver;
+    private static final int REQUEST_GRANT_NOTIFICATION_PERMISSION = 300;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        mPollingBroadcastReceiver = new PollingBroadcastReceiver();
-        LocalBroadcastManager.getInstance(this).registerReceiver(mPollingBroadcastReceiver, new IntentFilter(IPolling.ACTION_POLLING_JOB));
 
-
-        WMBKeepAliveManager.init(this, getPackageName(), IPolling.JOB_ID_POLLING, IPolling.ACTION_POLLING_JOB, new IKeepAliveConfig() {
+        final String appName = getPackageManager().getApplicationLabel(getApplicationInfo()).toString();
+        WMBKeepAliveManager.init(this, new IKeepAliveConfig() {
             @Override
             public Notification getForegroundNotification(Context context) {
                 //自定义前台服务Notification样式
@@ -42,7 +38,8 @@ public class MainActivity extends AppCompatActivity {
                     NotificationCompat.Builder builder = getDefaultBuilder(context, "POLLING");
                     Notification notification = builder.setLargeIcon(null)
                             .setWhen(0)
-                            .setContentTitle("美团外卖商家版运行中")
+                            .setContentTitle(KeepAliveUtils.getAppNotificationTitle())
+                            .setContentText(KeepAliveUtils.getAppNotificationContent())
                             .setContentIntent(PendingIntent.getActivity(context, 1000, new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT))
                             .build();
                     return notification;
@@ -52,31 +49,6 @@ public class MainActivity extends AppCompatActivity {
                     Log.e(TAG, e.getMessage());
                     return null;
                 }
-            }
-
-            @Override
-            public boolean isEnableGrantNotification(final String processName) {
-                //是否允许获取通知栏权限，可以云控
-                return true;
-            }
-
-            @Override
-            public void startPollingOnAppStart(final String processName) {
-                if (getContext().getPackageName().equals(processName)) {
-                    //主进程启动时，延时5秒启动轮询，若想不初始化就启动，实现空方法即可
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            long intervalMillis = 5000;
-                            WMBKeepAliveManager.start(getContext(), IPolling.JOB_ID_POLLING, intervalMillis);
-                        }
-                    }, 5000L);
-                }
-            }
-
-            @Override
-            public String getPollingProcessName() {
-                return getContext().getPackageName();
             }
 
             @Override
@@ -91,14 +63,14 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public String getNotificationTitle() {
-                return "美团外卖商家";
+                return appName;
             }
 
             @Override
             public String getNotificationContent() {
-                return "美团外卖商家版运行中";
+                return appName + "运行中";
             }
-        }, new ILogConfig() {
+        }, new IKeepAliveCallback() {
             @Override
             public void i(String tag, String log) {
                 Log.i(tag, log);
@@ -108,6 +80,25 @@ public class MainActivity extends AppCompatActivity {
             public void e(String tag, Throwable e) {
                 Log.e(tag, e.getMessage());
             }
+
+            @Override
+            public void initSuccess() {
+                //初始化完成后可以立即启动轮询，也可以不启动
+                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        WMBKeepAliveManager.start(getContext(), 0, 5000);
+                        //启动2个轮询任务
+                        WMBKeepAliveManager.start(getContext(), 1, 7000);
+                    }
+                }, 5000L);
+            }
+
+            @Override
+            public void onPollingJob(int jobId, long intervalMillis) {
+                i("onPollingJob", "jobId:" + jobId + " intervalMillis:" + intervalMillis);
+            }
+
         }, new KeepAliveStrategy() {
             @Override
             public boolean enableOnePixelKeepAlive() {
@@ -132,17 +123,17 @@ public class MainActivity extends AppCompatActivity {
         });
 
         //获取系统通知栏权限
-        WMBKeepAliveManager.checkGrantNotificationPermission(this, new KeepAliveNotificationUtil.CheckGrantNotificationListener() {
-            @Override
-            public boolean shouldShowGrantNotificationGuide() {
-                return true;
-            }
+        WMBKeepAliveManager.requestGrantNotificationPermission(this, REQUEST_GRANT_NOTIFICATION_PERMISSION);
+    }
 
-            @Override
-            public void onShowGrantNotificationGuide(Runnable runnable) {
-                runnable.run();
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_GRANT_NOTIFICATION_PERMISSION) {
+            if (WMBKeepAliveManager.isAlreadyGrantNotificationPermission(this)) {
+                Log.d(TAG , "获取到通知栏权限");
             }
-        }, getPackageName());
+        }
     }
 
     private static NotificationCompat.Builder getDefaultBuilder(Context context, String channelId) {
@@ -169,12 +160,6 @@ public class MainActivity extends AppCompatActivity {
             Log.i(TAG, "setOnePixelKeepAlive:" + enable);
             keepAliveStrategy.setOnePixelKeepAlive(this, enable);
         }
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(mPollingBroadcastReceiver);
     }
     
     public Context getContext() {

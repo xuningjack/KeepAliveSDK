@@ -10,6 +10,8 @@ import android.os.PersistableBundle;
 import com.sankuai.meituan.keepalive.KeepAliveUtils;
 import com.sankuai.meituan.keepalive.util.WMEServiceForegroundHelper;
 
+import static com.sankuai.meituan.keepalive.util.NotificationChannelHelper.NotificationConstant.WM_NORMAL_NOTIFICATION_CHANNEL_ID;
+
 /**
  * Created by guangwei on 16/9/18.
  */
@@ -20,14 +22,14 @@ public class JobService extends android.app.job.JobService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
         return super.onStartCommand(intent, flags, startId);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        WMEServiceForegroundHelper.startForeground(TAG,this);
+        WMEServiceForegroundHelper.startForegroundWithId(TAG, this, 0, WM_NORMAL_NOTIFICATION_CHANNEL_ID);
     }
 
     @Override
@@ -47,10 +49,7 @@ public class JobService extends android.app.job.JobService {
         KeepAliveUtils.logI("doJob by jobSchedule: " + jobId + " interval:" + intervalMillis);
 
 
-        AbsJobWorker jobWorker = getJobWorker(jobId, null);
-        if (jobWorker != null) {
-            jobWorker.doJob(getApplicationContext(), null);
-        }
+        KeepAliveUtils.onPollingJob(jobId, intervalMillis);
 
         //需要循环的重新scheduleJob，用于重新执行alarm循环任务与jobService任务。这两者可能有一个挂掉了
         if (intervalMillis > 0) {
@@ -67,11 +66,4 @@ public class JobService extends android.app.job.JobService {
         return false;
     }
 
-    private AbsJobWorker getJobWorker(int jobId, Bundle data) {
-        AbsJobWorker jobWorker = JobManager.getJobWorker(jobId, data);
-        if (jobWorker == null) {
-            return null;
-        }
-        return jobWorker;
-    }
 }

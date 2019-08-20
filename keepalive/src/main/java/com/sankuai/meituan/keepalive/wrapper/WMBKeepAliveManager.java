@@ -5,8 +5,7 @@ import android.content.Context;
 
 import com.sankuai.meituan.keepalive.KeepAliveManager;
 import com.sankuai.meituan.keepalive.KeepAliveNotificationUtil;
-import com.sankuai.meituan.keepalive.factory.PollingJobFactory;
-import com.sankuai.meituan.keepalive.polling.JobServiceCompat;
+import com.sankuai.meituan.keepalive.polling.JobManager;
 
 /**
  * 类描述：
@@ -17,12 +16,9 @@ public class WMBKeepAliveManager {
 
     /**
      *  任意进程启动时都调用
-     * @param processName
      */
-    public static void init(Context context, String processName, int jobId, String action, IKeepAliveConfig config, ILogConfig logConfig, KeepAliveStrategy keepAliveStrategy) {
-        KeepAliveManager.getInstance().init(context, processName, config,  logConfig, keepAliveStrategy);
-
-        JobServiceCompat.registerJobWorker(context, jobId, new PollingJobFactory(action));
+    public static void init(Context context, IKeepAliveConfig config, IKeepAliveCallback logConfig, KeepAliveStrategy keepAliveStrategy) {
+        KeepAliveManager.getInstance().init(context, config,  logConfig, keepAliveStrategy);
     }
 
     public static KeepAliveStrategy getKeepAliveStrategy() {
@@ -33,8 +29,8 @@ public class WMBKeepAliveManager {
         return KeepAliveManager.getInstance().getKeepAliveConfig();
     }
 
-    public static ILogConfig getLogConfig() {
-        return KeepAliveManager.getInstance().getLogConfig();
+    public static IKeepAliveCallback getLogConfig() {
+        return KeepAliveManager.getInstance().getKeepAliveCallback();
     }
 
     /**
@@ -44,7 +40,8 @@ public class WMBKeepAliveManager {
      * @param intervalMillis
      */
     public static void start(Context context, int jobId, long intervalMillis) {
-        JobServiceCompat.startScheduleJob(context, jobId, intervalMillis);
+//        JobServiceCompat.startScheduleJob(context, jobId, intervalMillis);
+        JobManager.startScheduleJob(context, jobId, intervalMillis);
     }
 
     /**
@@ -52,17 +49,28 @@ public class WMBKeepAliveManager {
      * @param context
      */
     public static void stop(Context context) {
-        JobServiceCompat.stopScheduleAllJob(context);
+        JobManager.stopScheduleAllJob(context);
     }
 
     /**
      * 检查并获取通知栏权限，可在Activity任意时机调用
      * @param activity
-     * @param listener
-     * @param processName 当前所在进程
+     * @param requestCode startActivityForResult code
      */
-    public static void checkGrantNotificationPermission(final Activity activity, KeepAliveNotificationUtil.CheckGrantNotificationListener listener, String processName) {
-        KeepAliveNotificationUtil.checkGrantNotificationPermission(activity, listener, processName);
+    public static void requestGrantNotificationPermission(final Activity activity, int requestCode) {
+        KeepAliveNotificationUtil.requestGrantNotificationPermission(activity, requestCode);
     }
 
+    public static boolean isAlreadyGrantNotificationPermission(Context context) {
+        return KeepAliveNotificationUtil.isGrantNotificationPermission(context);
+    }
+
+    /**
+     * 根据任务id停止轮询
+     * @param context
+     * @param jobId
+     */
+    public static void stop(Context context, int jobId) {
+        JobManager.stopPollingByJobId(context, jobId);
+    }
 }
