@@ -1,47 +1,21 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
-
-buildscript {
-    
-    repositories {
-        mavenLocal()
-        maven { url 'http://depot.sankuai.com/nexus/content/groups/public/' }
-        maven { url "https://maven.google.com" }
-        jcenter()
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:2.3.3'
-        
-
-        // NOTE: Do not place your application dependencies here; they belong
-        // in the individual module build.gradle files
-    }
-}
-
-allprojects {
-    repositories {
-        maven { url 'http://depot.sankuai.com/nexus/content/groups/public/' }
-        maven { url "https://maven.google.com" }
-        jcenter()
-        mavenCentral()
-    }
-}
-
-task clean(type: Delete) {
-    delete rootProject.buildDir
+// Top-level build file for KeepAliveSDK (AGP 8.13.2 + Kotlin 2.2.20)
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+    id 'com.android.library' version '8.13.2' apply false
+    id 'org.jetbrains.kotlin.android' version '2.2.20' apply false
 }
 
 ext {
-    compileSdkVersion = 26
-    buildToolsVersion = '26.0.2'
-    minSdkVersion = 16
-    targetSdkVersion = 26
+    sdk = [
+            minSdkVersion    : 21,
+            compileSdkVersion: 36,
+            targetSdkVersion : 36,
+            buildToolsVersion: '36.0.0',
+            versionCode      : 300,
+            versionName      : '3.0.0'
+    ]
+}
 
-    appcompat_v7 = "com.android.support:appcompat-v7:${ANDROID_SUPPORT_VERSION}"
-    support_v4 = "com.android.support:support-v4:${ANDROID_SUPPORT_VERSION}"
-    recyclerview = "com.android.support:recyclerview-v7:${ANDROID_SUPPORT_VERSION}"
-    cardview = "com.android.support:cardview-v7:${ANDROID_SUPPORT_VERSION}"
-    support_annotations = "com.android.support:support-annotations:${ANDROID_SUPPORT_VERSION}"
-    support_design = "com.android.support:design:${ANDROID_SUPPORT_VERSION}"
-    palette_v7 = "com.android.support:palette-v7:${ANDROID_SUPPORT_PALETTE_VERSION}"
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

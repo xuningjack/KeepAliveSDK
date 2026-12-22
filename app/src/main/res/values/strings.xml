@@ -1,3 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">waimai_e_keepalive</string>
+    <string name="app_name">JackKeepAlive</string>
+    <string name="btn_start_jobs">启动双路轮询 (Job #0 / #1)</string>
+    <string name="btn_stop_jobs">停止全部轮询任务</string>
+    <string name="btn_request_notify">申请通知权限 (API 33+)</string>
+    <string name="btn_battery_settings">电池优化白名单设置</string>
+    <string name="btn_toggle_longlink">切换演示长连接 SPI</string>
+    <string name="btn_refresh_status">刷新遥测与状态</string>
 </resources>

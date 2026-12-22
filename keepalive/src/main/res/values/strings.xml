@@ -1,6 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">keepalive</string>
-    <string name="wm_notification_channel_normal">(通用)</string>
-    <string name="wm_notification_channel_vibrate">(震动)</string>
-    <string name="wm_notification_channel_sound">(声音)</string>
+    <string name="jack_keepalive_sdk_name">JackKeepAlive</string>
+    <string name="jack_notification_channel_normal">(通用)</string>
+    <string name="jack_notification_channel_poll">(后台保活)</string>
+    <string name="jack_notification_channel_vibrate">(震动)</string>
+    <string name="jack_notification_channel_sound">(声音)</string>
 </resources>
